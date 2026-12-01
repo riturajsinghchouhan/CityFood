@@ -35,7 +35,7 @@ const notificationSchema = new mongoose.Schema(
         },
         source: {
             type: String,
-            enum: ['ADMIN_BROADCAST', 'FSSAI_EXPIRY'],
+            enum: ['ADMIN_BROADCAST', 'FSSAI_EXPIRY', 'FRANCHISE_MESSAGE'],
             default: 'ADMIN_BROADCAST',
             index: true
         },

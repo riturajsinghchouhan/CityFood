@@ -42,4 +42,7 @@ router.get('/finance', controller.financeController);
 router.get('/wallet', controller.walletController);
 router.post('/withdrawals', controller.requestWithdrawalController);
 
+router.get('/messages', controller.listMessagesController);
+router.post('/messages', controller.sendMessageController);
+
 export default router;
