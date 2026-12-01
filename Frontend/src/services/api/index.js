@@ -2242,4 +2242,6 @@ export const franchiseAPI = {
   getFinance: () => adminClient.get("/food/franchise/finance"),
   getWallet: () => adminClient.get("/food/franchise/wallet"),
   requestWithdrawal: (amount, note = "") => adminClient.post("/food/franchise/withdrawals", { amount, note }),
+  getMessages: (params = {}) => adminClient.get("/food/franchise/messages", { params }),
+  sendMessage: (body) => adminClient.post("/food/franchise/messages", body),
 };

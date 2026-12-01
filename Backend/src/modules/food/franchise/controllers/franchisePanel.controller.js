@@ -1,6 +1,7 @@
 import { sendResponse } from '../../../../utils/response.js';
 import * as panel from '../services/franchisePanel.service.js';
 import * as financeService from '../services/franchiseFinance.service.js';
+import * as notificationService from '../services/franchiseNotification.service.js';
 import { loginFranchiseOwner, changeFranchisePassword } from '../services/franchiseAuth.service.js';
 import {
     validateFranchiseLoginDto,
@@ -12,7 +13,8 @@ import {
     validateCouponUpdateDto,
     validateUtrDto,
     validateReasonDto,
-    validateWithdrawalRequestDto
+    validateWithdrawalRequestDto,
+    validateFranchiseMessageDto
 } from '../validators/franchise.validator.js';
 
 // Every handler below runs after requireFranchise, so req.franchise is the caller's own franchise.
@@ -145,4 +147,15 @@ export const requestWithdrawalController = handle(async (req, res) => {
     const dto = validateWithdrawalRequestDto(req.body);
     const withdrawal = await financeService.requestFranchiseWithdrawal(req.franchise._id, dto);
     sendResponse(res, 201, 'Withdrawal request sent to HQ', { withdrawal });
+});
+
+export const sendMessageController = handle(async (req, res) => {
+    const dto = validateFranchiseMessageDto(req.body);
+    const result = await notificationService.sendFranchiseMessage(req.franchise, req.franchiseUserId, dto);
+    sendResponse(res, 201, 'Message sent to your customers', result);
+});
+
+export const listMessagesController = handle(async (req, res) => {
+    const result = await notificationService.listFranchiseMessages(req.franchise, req.query);
+    sendResponse(res, 200, 'Messages', result);
 });

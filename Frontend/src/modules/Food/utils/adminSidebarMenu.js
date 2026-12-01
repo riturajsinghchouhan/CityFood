@@ -67,6 +67,7 @@ export const adminSidebarMenu = [
     items: [
       { type: "link", label: "Wallet & Withdraw", path: "/admin/food/my-franchise/wallet", icon: "Wallet" },
       { type: "link", label: "Fees & Commission", path: "/admin/food/my-franchise/fees", icon: "IndianRupee" },
+      { type: "link", label: "Notify Customers", path: "/admin/food/my-franchise/notify-customers", icon: "Bell" },
       { type: "link", label: "Franchise Settings", path: "/admin/food/my-franchise/settings", icon: "Settings" },
     ],
   },
