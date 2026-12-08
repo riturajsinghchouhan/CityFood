@@ -103,7 +103,7 @@ export default function MasterLandingPage() {
       { title: "Privacy", url: "/profile/privacy" },
       { title: "Security", url: "/profile/terms" },
       { title: "Terms of Service", url: "/profile/terms" },
-      { title: "Help & Support", url: "/profile/support" },
+      { title: "Help & Support", url: "/help" },
       { title: "Report a Fraud", url: "#" }
     ]
   }
