@@ -11,6 +11,12 @@ const foodGourmetRestaurantSchema = new mongoose.Schema(
             type: [String],
             default: []
         },
+        zoneId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: 'FoodZone',
+            default: null,
+            index: true
+        },
         priority: {
             type: Number,
             default: 0,

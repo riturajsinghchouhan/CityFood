@@ -1,8 +1,8 @@
 import { FoodGourmetRestaurant } from '../models/gourmetRestaurant.model.js';
 import { FoodRestaurant } from '../../restaurant/models/restaurant.model.js';
 
-export const getPublicGourmetRestaurants = async () => {
-    const docs = await FoodGourmetRestaurant.find({ isActive: true })
+export const getPublicGourmetRestaurants = async (filter = {}) => {
+    const docs = await FoodGourmetRestaurant.find({ isActive: true, ...filter })
         .sort({ priority: 1, createdAt: -1 })
         .lean();
 

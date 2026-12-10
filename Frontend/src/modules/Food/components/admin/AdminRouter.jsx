@@ -26,6 +26,7 @@ const FranchiseWithdrawals = lazy(() => import("@food/pages/admin/franchise/Fran
 const MyFranchiseWallet = lazy(() => import("@food/pages/admin/myFranchise/Wallet"));
 const MyFranchiseFees = lazy(() => import("@food/pages/admin/myFranchise/Fees"));
 const MyFranchiseSettings = lazy(() => import("@food/pages/admin/myFranchise/FranchiseSettings"));
+const MyFranchiseNotifyCustomers = lazy(() => import("@food/pages/admin/myFranchise/NotifyCustomers"));
 // Restaurant Management
 const ZoneSetup = lazy(() => import("@food/pages/admin/restaurant/ZoneSetup"));
 const ZoneRanking = lazy(() => import("@food/pages/admin/restaurant/ZoneRanking"));
@@ -233,6 +234,7 @@ export default function AdminRouter() {
             <Route path="my-franchise/wallet" element={<MyFranchiseWallet />} />
             <Route path="my-franchise/fees" element={<MyFranchiseFees />} />
             <Route path="my-franchise/settings" element={<MyFranchiseSettings />} />
+            <Route path="my-franchise/notify-customers" element={<MyFranchiseNotifyCustomers />} />
             <Route path="franchises/:id" element={<FranchiseDetail />} />
             <Route path="zone-setup" element={<ZoneSetup />} />
             <Route path="zone-ranking" element={<ZoneRanking />} />

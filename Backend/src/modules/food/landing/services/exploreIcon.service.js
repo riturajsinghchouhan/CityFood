@@ -2,10 +2,10 @@ import { FoodExploreIcon } from '../models/exploreIcon.model.js';
 import { uploadGenericImage } from '../../../../services/upload.service.js';
 
 /**
- * List all explore icons (admin). Sorted by sortOrder.
+ * List explore icons (admin). Sorted by sortOrder.
  */
-export const listExploreIcons = async () => {
-    return FoodExploreIcon.find()
+export const listExploreIcons = async (filter = {}) => {
+    return FoodExploreIcon.find(filter)
         .sort({ sortOrder: 1, createdAt: -1 })
         .lean();
 };
@@ -19,14 +19,9 @@ const getNextSortOrder = async () => {
 };
 
 /**
- * Upload buffer to Cloudinary and return { secure_url, public_id }.
- */
-
-
-/**
  * Create one explore icon from uploaded file + label + link.
  * @param {{ buffer: Buffer }} file - multer file (req.file)
- * @param {{ label: string, link?: string }} meta
+ * @param {{ label: string, link?: string, zoneId?: string|null }} meta
  */
 export const createExploreIcon = async (file, meta) => {
     let secure_url = '';
@@ -50,6 +45,7 @@ export const createExploreIcon = async (file, meta) => {
         publicId: null,
         linkType: 'custom',
         targetPath: (meta?.link || '').trim() || undefined,
+        zoneId: meta?.zoneId ?? null,
         sortOrder,
         isActive: true
     });

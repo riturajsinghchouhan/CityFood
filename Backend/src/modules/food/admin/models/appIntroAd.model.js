@@ -47,6 +47,12 @@ const appIntroAdSchema = new mongoose.Schema(
       ref: "FoodRestaurant",
       default: null,
     },
+    zoneId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "FoodZone",
+      default: null,
+      index: true,
+    },
   },
   {
     timestamps: true,
@@ -55,6 +61,7 @@ const appIntroAdSchema = new mongoose.Schema(
 
 // We can add an index for order to sort them faster
 appIntroAdSchema.index({ isActive: 1, order: 1 });
+appIntroAdSchema.index({ zoneId: 1, isActive: 1 });
 
 const AppIntroAd = mongoose.model("AppIntroAd", appIntroAdSchema);
 export { AppIntroAd };

@@ -63,8 +63,8 @@ export function getUnder250Banners(zoneId = null) {
 }
 
 // Body: {success, data:[{_id, title, mediaUrl, mediaType, duration, order, restaurantId}]}
-export function getAppIntroAds() {
-  return api.get("/food/app-intro-ads/public");
+export function getAppIntroAds(zoneId = null) {
+  return api.get("/food/app-intro-ads/public", { params: zoneId ? { zoneId } : {} });
 }
 
 // key: about | terms | privacy | refund | shipping | cancellation. data is null if never saved.

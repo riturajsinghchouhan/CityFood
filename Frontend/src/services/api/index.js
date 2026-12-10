@@ -622,6 +622,7 @@ export const adminAPI = {
   getEmergencyHelp: () => adminClient.get("/food/admin/delivery-emergency-help"),
   createOrUpdateEmergencyHelp: (body = {}) => adminClient.put("/food/admin/delivery-emergency-help", body),
   getCashLimitSettlements: (params = {}) => adminClient.get("/food/admin/delivery/cash-limit-settlements", { params }),
+  markCashLimitSettlementsSeen: () => adminClient.post("/food/admin/delivery/cash-limit-settlements/mark-seen"),
 
   /** Delivery wallets, earnings, bonuses, and commissions */
   getDeliveryWallets: (params = {}) => adminClient.get("/food/admin/delivery/wallets", { params }),
@@ -2241,4 +2242,6 @@ export const franchiseAPI = {
   getFinance: () => adminClient.get("/food/franchise/finance"),
   getWallet: () => adminClient.get("/food/franchise/wallet"),
   requestWithdrawal: (amount, note = "") => adminClient.post("/food/franchise/withdrawals", { amount, note }),
+  getMessages: (params = {}) => adminClient.get("/food/franchise/messages", { params }),
+  sendMessage: (body) => adminClient.post("/food/franchise/messages", body),
 };

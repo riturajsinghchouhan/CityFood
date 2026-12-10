@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import api from "@food/api";
 import { Loader2, ChevronRight } from "lucide-react";
 import { getMediaUrl } from "@/shared/utils/media";
+import { readStoredZoneContext } from "@food/utils/locationPersistence";
 
 const safeGetIntroSeen = () => {
   try { return sessionStorage.getItem("appIntroSeen"); } catch (e) { return null; }
@@ -26,7 +27,9 @@ export default function AppIntroSplash({ onComplete }) {
     
     const fetchScreens = async () => {
       try {
-        const res = await api.get('/food/app-intro-ads/public');
+        const { zoneId } = readStoredZoneContext() || {};
+        const query = zoneId ? `?zoneId=${encodeURIComponent(zoneId)}` : '';
+        const res = await api.get(`/food/app-intro-ads/public${query}`);
         if (res.data?.success && res.data.data.length > 0) {
           setScreens(res.data.data);
         } else {

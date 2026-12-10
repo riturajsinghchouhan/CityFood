@@ -1,9 +1,10 @@
 import { FoodHeroBanner } from '../models/heroBanner.model.js';
 import { uploadBannerImage } from '../../../../services/upload.service.js';
 
-export const listHeroBanners = async () => {
-    return FoodHeroBanner.find()
+export const listHeroBanners = async (filter = {}) => {
+    return FoodHeroBanner.find(filter)
         .populate('linkedRestaurantIds')
+        .populate('zoneId', 'name')
         .sort({ sortOrder: 1, createdAt: 1 })
         .lean()
         .then(banners => banners.map(b => ({
@@ -30,6 +31,7 @@ export const createHeroBannersFromFiles = async (files, meta = {}) => {
                 ctaText: meta.ctaText,
                 ctaLink: meta.ctaLink,
                 linkedRestaurantIds: meta.linkedRestaurantIds || [],
+                zoneId: meta.zoneId || null,
                 sortOrder: meta.sortOrder ?? 0,
                 isActive: true
             });

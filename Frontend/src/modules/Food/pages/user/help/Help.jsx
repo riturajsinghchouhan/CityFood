@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Link } from "react-router-dom"
 import {
   Search,
@@ -24,6 +24,8 @@ import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@food
 import { Button } from "@food/components/ui/button"
 import { Input } from "@food/components/ui/input"
 import { Badge } from "@food/components/ui/badge"
+import { adminAPI } from "@food/api"
+import { isModuleAuthenticated } from "@food/utils/auth"
 
 const helpCategories = [
   {
@@ -48,7 +50,7 @@ const helpCategories = [
       },
       {
         question: "What is the minimum order amount?",
-        answer: "The minimum order amount varies by restaurant, typically ranging from $10 to $15. This information is displayed on each restaurant's page."
+        answer: "The minimum order amount varies by restaurant, typically ranging from ₹99 to ₹149. This information is displayed on each restaurant's page."
       }
     ]
   },
@@ -62,7 +64,7 @@ const helpCategories = [
     topics: [
       {
         question: "What payment methods do you accept?",
-        answer: "We accept all major credit cards, debit cards, digital wallets (Apple Pay, Google Pay), and cash on delivery in select areas."
+        answer: "We accept UPI, all major credit and debit cards, net banking, popular wallets, and cash on delivery in select areas."
       },
       {
         question: "Is my payment information secure?",
@@ -92,7 +94,7 @@ const helpCategories = [
       },
       {
         question: "How much is the delivery fee?",
-        answer: "Delivery fees vary by restaurant and distance, typically ranging from $2.99 to $5.99. The exact fee is shown before you place your order."
+        answer: "Delivery fees vary by restaurant and distance, typically ranging from ₹20 to ₹60. The exact fee is shown before you place your order."
       },
       {
         question: "Can I schedule a delivery for later?",
@@ -170,7 +172,7 @@ const helpCategories = [
       },
       {
         question: "How do I contact customer support?",
-        answer: "You can contact us via phone, email, or live chat. Visit the 'Contact Support' section below for all contact options."
+        answer: "You can reach us by phone or email. See the 'Still Need Help?' section below for all contact options."
       },
       {
         question: "Is there a mobile app?",
@@ -184,10 +186,42 @@ const helpCategories = [
   }
 ]
 
+const DEFAULT_SUPPORT = {
+  supportEmail: "support@cityfood.co.in",
+  supportPhone: "+91 1234567890",
+  supportHours: "24/7 Availability"
+}
+
 export default function Help() {
   const [searchQuery, setSearchQuery] = useState("")
   const [expandedCategory, setExpandedCategory] = useState(null)
   const [expandedQuestion, setExpandedQuestion] = useState(null)
+  const [support, setSupport] = useState(DEFAULT_SUPPORT)
+
+  // Help Center is a public page: it must render for guests too, so support
+  // details come from the public business-settings endpoint and nothing here
+  // reads the signed-in user's data.
+  const isSignedIn = isModuleAuthenticated("user")
+
+  useEffect(() => {
+    let active = true
+    adminAPI.getPublicBusinessSettings()
+      .then((res) => {
+        const data = res?.data?.data || res?.data
+        if (!active || !data) return
+        setSupport({
+          supportEmail: data.supportEmail || DEFAULT_SUPPORT.supportEmail,
+          supportPhone: data.supportPhone || DEFAULT_SUPPORT.supportPhone,
+          supportHours: data.supportHours || DEFAULT_SUPPORT.supportHours
+        })
+      })
+      .catch(() => null)
+    return () => {
+      active = false
+    }
+  }, [])
+
+  const telHref = `tel:${String(support.supportPhone || "").replace(/[^0-9+]/g, "")}`
 
   const filteredCategories = helpCategories.filter(category =>
     category.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -239,43 +273,50 @@ export default function Help() {
         {/* Quick Actions */}
         <ScrollReveal delay={0.2}>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-5 lg:gap-6">
-            <Link to="/user/orders">
-              <CardContent className="p-4 md:p-5 lg:p-6">
-                <div className="flex items-center gap-3 md:gap-4">
-                  <div className="p-2 md:p-3 bg-yellow-100 rounded-lg">
-                    <Package className="h-5 w-5 md:h-6 md:w-6 text-primary" />
+            {/* Order/account shortcuts need a signed-in user, so guests never see them. */}
+            {isSignedIn && (
+              <Link to="/user/orders">
+                <CardContent className="p-4 md:p-5 lg:p-6">
+                  <div className="flex items-center gap-3 md:gap-4">
+                    <div className="p-2 md:p-3 bg-yellow-100 rounded-lg">
+                      <Package className="h-5 w-5 md:h-6 md:w-6 text-primary" />
+                    </div>
+                    <div>
+                      <h3 className="text-sm md:text-base font-semibold">Track Your Order</h3>
+                      <p className="text-xs md:text-sm text-muted-foreground">View order status</p>
+                    </div>
                   </div>
-                  <div>
-                    <h3 className="text-sm md:text-base font-semibold">Track Your Order</h3>
-                    <p className="text-xs md:text-sm text-muted-foreground">View order status</p>
+                </CardContent>
+              </Link>
+            )}
+            {isSignedIn && (
+              <Link to="/user/profile">
+                <CardContent className="p-4 md:p-5 lg:p-6">
+                  <div className="flex items-center gap-3 md:gap-4">
+                    <div className="p-2 md:p-3 bg-orange-100 rounded-lg">
+                      <User className="h-5 w-5 md:h-6 md:w-6 text-primary" />
+                    </div>
+                    <div>
+                      <h3 className="text-sm md:text-base font-semibold">Manage Account</h3>
+                      <p className="text-xs md:text-sm text-muted-foreground">Update profile & settings</p>
+                    </div>
                   </div>
-                </div>
-              </CardContent>
-            </Link>
-            <Link to="/user/profile">
+                </CardContent>
+              </Link>
+            )}
+            <a href={`mailto:${support.supportEmail}`}>
               <CardContent className="p-4 md:p-5 lg:p-6">
                 <div className="flex items-center gap-3 md:gap-4">
                   <div className="p-2 md:p-3 bg-orange-100 rounded-lg">
-                    <User className="h-5 w-5 md:h-6 md:w-6 text-primary" />
+                    <MessageCircle className="h-5 w-5 md:h-6 md:w-6 text-primary" />
                   </div>
                   <div>
-                    <h3 className="text-sm md:text-base font-semibold">Manage Account</h3>
-                    <p className="text-xs md:text-sm text-muted-foreground">Update profile & settings</p>
+                    <h3 className="text-sm md:text-base font-semibold">Contact Support</h3>
+                    <p className="text-xs md:text-sm text-muted-foreground">Get help from our team</p>
                   </div>
                 </div>
               </CardContent>
-            </Link>
-            <CardContent className="p-4 md:p-5 lg:p-6">
-              <div className="flex items-center gap-3 md:gap-4">
-                <div className="p-2 md:p-3 bg-orange-100 rounded-lg">
-                  <MessageCircle className="h-5 w-5 md:h-6 md:w-6 text-primary" />
-                </div>
-                <div>
-                  <h3 className="text-sm md:text-base font-semibold">Contact Support</h3>
-                  <p className="text-xs md:text-sm text-muted-foreground">Get help from our team</p>
-                </div>
-              </div>
-            </CardContent>
+            </a>
           </div>
         </ScrollReveal>
 
@@ -389,10 +430,10 @@ export default function Help() {
                       Call us anytime
                     </p>
                     <a
-                      href="tel:+1-800-123-4567"
+                      href={telHref}
                       className="text-sm text-primary hover:underline font-medium"
                     >
-                      +1 (800) 123-4567
+                      {support.supportPhone}
                     </a>
                   </div>
                 </div>
@@ -406,30 +447,41 @@ export default function Help() {
                       We'll respond within 24 hours
                     </p>
                     <a
-                      href="mailto:support@tuggo.com"
+                      href={`mailto:${support.supportEmail}`}
                       className="text-sm text-primary hover:underline font-medium"
                     >
-                      support@tuggo.com
+                      {support.supportEmail}
                     </a>
                   </div>
                 </div>
                 <div className="flex items-start gap-3 p-4 bg-white rounded-lg">
                   <div className="p-2 bg-orange-100 rounded-lg">
-                    <MessageCircle className="h-5 w-5 text-primary" />
+                    {isSignedIn ? (
+                      <MessageCircle className="h-5 w-5 text-primary" />
+                    ) : (
+                      <Clock className="h-5 w-5 text-primary" />
+                    )}
                   </div>
                   <div>
-                    <h3 className="font-semibold mb-1">Live Chat</h3>
-                    <p className="text-sm text-muted-foreground mb-2">
-                      Available 24/7
-                    </p>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="mt-1"
-                      onClick={() => alert("Live chat would open here")}
-                    >
-                      Start Chat
-                    </Button>
+                    {/* Raising a ticket needs an account; guests just see when we are reachable. */}
+                    {isSignedIn ? (
+                      <>
+                        <h3 className="font-semibold mb-1">Raise a Ticket</h3>
+                        <p className="text-sm text-muted-foreground mb-2">
+                          Track your issue end to end
+                        </p>
+                        <Button asChild variant="outline" size="sm" className="mt-1">
+                          <Link to="/profile/support">Create Ticket</Link>
+                        </Button>
+                      </>
+                    ) : (
+                      <>
+                        <h3 className="font-semibold mb-1">Support Hours</h3>
+                        <p className="text-sm text-muted-foreground">
+                          {support.supportHours}
+                        </p>
+                      </>
+                    )}
                   </div>
                 </div>
               </div>

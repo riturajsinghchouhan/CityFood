@@ -20,7 +20,7 @@ import { isHqPayingPartners } from '../services/franchiseFinance.service.js';
 
 const HQ_ONLY = [
     /^\/sub-admins/, /^\/payments\//, /^\/operational-data/, /^\/upload-settings/, /^\/pages-social-media/,
-    /^\/app-intro-ads/, /^\/referral-settings/, /^\/notifications\/broadcast/, /^\/dining\//,
+    /^\/referral-settings/, /^\/notifications\/broadcast/, /^\/dining\//,
     /^\/safety-emergency-reports/, /^\/contact-messages/, /^\/inquiries/, /^\/restaurant-commissions\/global/
 ];
 
@@ -28,6 +28,38 @@ const ID = '[^/]+';
 const re = (s) => new RegExp(`^${s.replace(/:id/g, ID)}/?$`);
 
 const ALLOWED_WRITES = [
+    ['POST', '/app-intro-ads'],
+    ['PATCH', '/app-intro-ads/:id'],
+    ['PATCH', '/app-intro-ads/:id/toggle'],
+    ['DELETE', '/app-intro-ads/:id'],
+    ['PATCH', '/app-intro-ads/order'],
+    ['POST', '/hero-banners/multiple'],
+    ['DELETE', '/hero-banners/:id'],
+    ['PATCH', '/hero-banners/:id/order'],
+    ['PATCH', '/hero-banners/:id/status'],
+    ['PATCH', '/hero-banners/:id/link-restaurants'],
+    ['PATCH', '/hero-banners/landing/settings'],
+    ['GET', '/hero-banners/under-250'],
+    ['POST', '/hero-banners/under-250/multiple'],
+    ['DELETE', '/hero-banners/under-250/:id'],
+    ['PATCH', '/hero-banners/under-250/:id/order'],
+    ['PATCH', '/hero-banners/under-250/:id/status'],
+    ['GET', '/hero-banners/ads'],
+    ['POST', '/hero-banners/ads/multiple'],
+    ['DELETE', '/hero-banners/ads/:id'],
+    ['PATCH', '/hero-banners/ads/:id/order'],
+    ['PATCH', '/hero-banners/ads/:id/status'],
+    ['GET', '/hero-banners/landing/explore-more'],
+    ['POST', '/hero-banners/landing/explore-more'],
+    ['DELETE', '/hero-banners/landing/explore-more/:id'],
+    ['PATCH', '/hero-banners/landing/explore-more/:id/status'],
+    ['PATCH', '/hero-banners/landing/explore-more/:id/order'],
+    ['PATCH', '/hero-banners/landing/explore-more/:id'],
+    ['GET', '/hero-banners/gourmet'],
+    ['POST', '/hero-banners/gourmet'],
+    ['DELETE', '/hero-banners/gourmet/:id'],
+    ['PATCH', '/hero-banners/gourmet/:id/order'],
+    ['PATCH', '/hero-banners/gourmet/:id/status'],
     ['POST', '/restaurants'],
     ['PATCH', '/restaurants/:id'],
     ['PATCH', '/restaurants/:id/(status|location|outlet-timings|menu|approve|reject|zone-rank)'],
@@ -148,6 +180,8 @@ export const franchiseAdminGate = async (req, res, next) => {
         req.query.zoneId = zoneId;
         req.zoneId = zoneId;
         if (req.method === 'POST' && req.path === '/restaurants' && req.body) req.body.zoneId = zoneId;
+        if (req.method === 'POST' && req.path === '/app-intro-ads' && req.body) req.body.zoneId = zoneId;
+        if (req.method === 'POST' && req.path.startsWith('/hero-banners') && req.body) req.body.zoneId = zoneId;
         req.franchise = franchise;
         req.franchiseUserId = user._id;
 

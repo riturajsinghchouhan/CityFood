@@ -108,6 +108,36 @@ const RULES = {
             ? { restaurantId: { $in: ids } }
             : { $or: [{ restaurantId: { $in: ids } }, { restaurantId: null }, { restaurantId: { $exists: false } }] };
     },
+    AppIntroAd: (s) => {
+        if (s.isOwn) return { $or: [{ zoneId: { $in: s.ownZoneIds } }, { zoneId: null }, { zoneId: { $exists: false } }] };
+        if (s.isAllFranchises) return { zoneId: { $in: s.franchiseZoneIds } };
+        return { zoneId: s.zoneId };
+    },
+    FoodHeroBanner: (s) => {
+        if (s.isOwn) return { $or: [{ zoneId: { $in: s.ownZoneIds } }, { zoneId: null }, { zoneId: { $exists: false } }] };
+        if (s.isAllFranchises) return { zoneId: { $in: s.franchiseZoneIds } };
+        return { zoneId: s.zoneId };
+    },
+    FoodUnder250Banner: (s) => {
+        if (s.isOwn) return { $or: [{ zoneId: { $in: s.ownZoneIds } }, { zoneId: null }, { zoneId: { $exists: false } }] };
+        if (s.isAllFranchises) return { zoneId: { $in: s.franchiseZoneIds } };
+        return { zoneId: s.zoneId };
+    },
+    FoodDiningBanner: (s) => {
+        if (s.isOwn) return { $or: [{ zoneId: { $in: s.ownZoneIds } }, { zoneId: null }, { zoneId: { $exists: false } }] };
+        if (s.isAllFranchises) return { zoneId: { $in: s.franchiseZoneIds } };
+        return { zoneId: s.zoneId };
+    },
+    FoodExploreIcon: (s) => {
+        if (s.isOwn) return { $or: [{ zoneId: { $in: s.ownZoneIds } }, { zoneId: null }, { zoneId: { $exists: false } }] };
+        if (s.isAllFranchises) return { zoneId: { $in: s.franchiseZoneIds } };
+        return { zoneId: s.zoneId };
+    },
+    FoodGourmetRestaurant: (s) => {
+        if (s.isOwn) return { $or: [{ zoneId: { $in: s.ownZoneIds } }, { zoneId: null }, { zoneId: { $exists: false } }] };
+        if (s.isAllFranchises) return { zoneId: { $in: s.franchiseZoneIds } };
+        return { zoneId: s.zoneId };
+    },
     FoodTransaction: byRestaurant,
     FoodItem: byRestaurant,
     FoodAddon: byRestaurant,
@@ -184,7 +214,8 @@ function franchiseScopePlugin(schema) {
         const scope = getFranchiseScope();
         const modelName = this.constructor?.modelName;
         if (!scope || !RULES[modelName]) return;
-        if (modelName === 'FoodRestaurant' || modelName === 'FoodDeliveryPartner') {
+        if (modelName === 'FoodRestaurant' || modelName === 'FoodDeliveryPartner' || modelName === 'AppIntroAd' || modelName === 'FoodHeroBanner' ||
+            modelName === 'FoodUnder250Banner' || modelName === 'FoodDiningBanner' || modelName === 'FoodExploreIcon' || modelName === 'FoodGourmetRestaurant') {
             // Anything a franchise creates or moves stays in its own zone.
             if (this.isNew || this.isModified('zoneId')) this.zoneId = scope.zoneId;
             return;

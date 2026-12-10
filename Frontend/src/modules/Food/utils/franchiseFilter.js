@@ -28,6 +28,8 @@ const FILTER_PAGE_PREFIXES = [
   "customer-report/", "admin-earning-report", "expense-report", "disbursement-report/", "restaurant-vat-report",
   // Transaction management
   "restaurant-withdraws",
+  // Banner & Advertisement management
+  "system/landing-page-setup", "advertisement/app-intro-ads",
 ]
 
 export function isFranchiseFilterPage(pathname = "") {

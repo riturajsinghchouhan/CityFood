@@ -67,6 +67,7 @@ export const adminSidebarMenu = [
     items: [
       { type: "link", label: "Wallet & Withdraw", path: "/admin/food/my-franchise/wallet", icon: "Wallet" },
       { type: "link", label: "Fees & Commission", path: "/admin/food/my-franchise/fees", icon: "IndianRupee" },
+      { type: "link", label: "Notify Customers", path: "/admin/food/my-franchise/notify-customers", icon: "Bell" },
       { type: "link", label: "Franchise Settings", path: "/admin/food/my-franchise/settings", icon: "Settings" },
     ],
   },
@@ -335,7 +336,7 @@ export const adminSidebarMenu = [
  * (the backend refuses those for franchises anyway).
  */
 const FRANCHISE_HIDDEN_SECTIONS = new Set([
-  "FRANCHISE MANAGEMENT", "MANAGE INQUIRY", "REFERRAL & REWARDS", "HELP & SUPPORT", "BANNER SETTINGS", "DINING MANAGEMENT",
+  "FRANCHISE MANAGEMENT", "MANAGE INQUIRY", "REFERRAL & REWARDS", "HELP & SUPPORT", "DINING MANAGEMENT",
   "EMPLOYEE MANAGEMENT", "SYSTEM SETTINGS", "PAGES & SOCIAL MEDIA", "DEVELOPER",
 ])
 const FRANCHISE_HIDDEN_LABELS = new Set([

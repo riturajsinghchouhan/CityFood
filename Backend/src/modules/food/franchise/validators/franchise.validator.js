@@ -195,3 +195,10 @@ export const validateCouponUpdateDto = (body) => parse(z.object(couponBase).part
 
 export const validateWithdrawalRequestDto = (body) =>
     parse(z.object({ amount: z.coerce.number().min(1, 'Enter an amount of at least ₹1'), note: optionalText(300) }), body);
+
+export const validateFranchiseMessageDto = (body) =>
+    parse(z.object({
+        title: z.string().trim().min(1, 'Title is required').max(150),
+        message: z.string().trim().min(1, 'Message is required').max(1000),
+        link: optionalText(500)
+    }), body);

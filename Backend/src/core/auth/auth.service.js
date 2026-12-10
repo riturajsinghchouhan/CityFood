@@ -768,6 +768,11 @@ export const getProfile = async (userId, role) => {
         .select("name code status zoneId revenueModel commissionPercent")
         .populate("zoneId", "name")
         .lean();
+      if (franchise) {
+        franchise.zone = franchise.zoneId?.name
+          ? { _id: String(franchise.zoneId._id), name: franchise.zoneId.name }
+          : (franchise.zoneId ? { _id: String(franchise.zoneId), name: "Assigned Zone" } : null);
+      }
       profile = { ...user, role: "FRANCHISE_OWNER", franchise };
       break;
     }
