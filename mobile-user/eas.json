@@ -5,11 +5,13 @@
   },
   "build": {
     "preview": {
+      "channel": "preview",
       "distribution": "internal",
       "android": { "buildType": "apk" }
     },
     "production": {
-      "android": { "buildType": "apk" }
+      "channel": "production",
+      "android": { "buildType": "apk", "credentialsSource": "local" }
     }
   }
 }

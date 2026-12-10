@@ -97,7 +97,7 @@ export default function HomeScreen() {
     serviceUnavailableMessage,
   } = useAppLocation();
 
-  const { realCategories } = useHomeCategories({ zoneId, zoneLoading });
+  const { realCategories, loadingRealCategories } = useHomeCategories({ zoneId, zoneLoading });
   const landing = useLandingConfig({ zoneId, zoneLoading });
   const { heroBannerImages, heroBannersData, loadingBanners } = useHeroBanners({ zoneId, zoneLoading });
   const { restaurantsData, loadingRestaurants, isLoadingFilterResults, applyFiltersAndRefetch } = useHomeRestaurants({
@@ -360,6 +360,7 @@ export default function HomeScreen() {
   const searchRowProps = { vegMode, handleVegModeChange };
   const categoryProps = {
     categories: displayCategories,
+    loading: (zoneLoading || loadingRealCategories) && realCategories.length === 0,
     selectedCategory,
     onSelectCategory: setSelectedCategory,
     offsetRef: categoryOffsetRef,

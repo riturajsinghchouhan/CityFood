@@ -16,6 +16,13 @@ module.exports = {
     orientation: "portrait",
     icon: "./assets/icon.png",
     userInterfaceStyle: "automatic",
+    runtimeVersion: "1.0.0",
+    updates: {
+      url: "https://u.expo.dev/604641e8-7dbe-4a29-90c9-7437d65d0749",
+    },
+    extra: {
+      eas: { projectId: "604641e8-7dbe-4a29-90c9-7437d65d0749" },
+    },
     android: {
       package: "com.cityfood.user",
       versionCode: 1,

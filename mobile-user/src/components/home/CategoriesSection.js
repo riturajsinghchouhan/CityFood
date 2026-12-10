@@ -8,7 +8,7 @@ import { memo, useCallback, useEffect, useRef } from "react";
 import { FlatList, Pressable, StyleSheet, View } from "react-native";
 import { useTheme } from "../../theme/ThemeContext";
 import { tw } from "../../theme/tokens";
-import { AppImage, Text } from "../ui";
+import { AppImage, Skeleton, Text } from "../ui";
 import { Shine } from "./anim";
 
 const ALL_IMAGE = "https://images.unsplash.com/photo-1585937421612-70a008356fbe?w=400&h=300&fit=crop";
@@ -60,7 +60,7 @@ const CategoryItem = memo(function CategoryItem({ category, index, active, onSel
  * offsetRef: a shared ref holding the horizontal offset, so the in-page and sticky copies
  * open at the same scroll position (syncKey re-applies it when a hidden copy is shown again).
  */
-export function CategorySlider({ categories, selectedCategory, onSelectCategory, offsetRef, syncKey }) {
+export function CategorySlider({ categories, selectedCategory, onSelectCategory, offsetRef, syncKey, loading = false }) {
   const listRef = useRef(null);
   const data = [{ id: "all", name: "All", slug: "all", image: ALL_IMAGE }, ...(categories || [])];
   const renderItem = useCallback(
@@ -78,6 +78,18 @@ export function CategorySlider({ categories, selectedCategory, onSelectCategory,
     const x = offsetRef?.current || 0;
     listRef.current?.scrollToOffset({ offset: x, animated: false });
   }, [offsetRef, syncKey]);
+  if (loading) {
+    return (
+      <View style={[styles.sliderContent, styles.skeletonRow]}>
+        {Array.from({ length: 5 }).map((_, i) => (
+          <View key={`cat-skel-${i}`} style={styles.item}>
+            <Skeleton style={styles.skelCircle} />
+            <Skeleton style={styles.skelLabel} />
+          </View>
+        ))}
+      </View>
+    );
+  }
   return (
     <FlatList
       ref={listRef}
@@ -148,6 +160,9 @@ const styles = StyleSheet.create({
   slider: { flexGrow: 0 },
   sliderContent: { paddingHorizontal: 16, paddingBottom: 8, paddingTop: 4, gap: 6 },
   item: { width: ITEM_WIDTH, alignItems: "center", gap: 6 },
+  skeletonRow: { flexDirection: "row", overflow: "hidden" },
+  skelCircle: { width: CIRCLE, height: CIRCLE, borderRadius: CIRCLE / 2 },
+  skelLabel: { width: 44, height: 10, borderRadius: 5 },
   circle: {
     width: CIRCLE,
     height: CIRCLE,
