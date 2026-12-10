@@ -12,6 +12,7 @@ import { Button, Card, Screen, Text, toast } from "../../components/ui";
 import { useProfile } from "../../context/ProfileContext";
 import { goTo } from "../../navigation/back";
 import { useTheme } from "../../theme/ThemeContext";
+import { ScreenRefreshControl, withScreenRefresh } from "../../components/shell/ScreenRefresh";
 
 const GAP = 16;
 
@@ -46,7 +47,7 @@ function EmptyBlock({ Icon, message, cta, color }) {
   );
 }
 
-export default function FavoritesScreen() {
+function FavoritesScreen() {
   const { colors, isDark } = useTheme();
   const v = webVars(isDark);
   const insets = useSafeAreaInsets();
@@ -153,7 +154,7 @@ export default function FavoritesScreen() {
     <Screen background={pageBg}>
       <WarmGradient isDark={isDark} />
       <FadeIn style={styles.flex}>
-        <FlatList
+        <FlatList refreshControl={<ScreenRefreshControl />}
           key={activeTab}
           data={data}
           numColumns={2}
@@ -198,3 +199,5 @@ const styles = StyleSheet.create({
   emptyIcon: { marginBottom: 16 },
   emptyText: { fontSize: 18, marginBottom: 16, textAlign: "center" },
 });
+
+export default withScreenRefresh(FavoritesScreen);

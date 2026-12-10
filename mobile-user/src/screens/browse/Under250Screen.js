@@ -39,6 +39,7 @@ import {
   getMenuFromResponse,
   getUnder250DiscountPercent,
 } from "./lib";
+import { ScreenRefreshControl, withScreenRefresh } from "../../components/shell/ScreenRefresh";
 
 const normalizeFilters = (parsed) => ({
   selectedSort: typeof parsed?.selectedSort === "string" ? parsed.selectedSort : null,
@@ -85,7 +86,7 @@ let scanIntroPlayed = false;
 
 const HEADER_ROWS = 3; // banner, sticky chips, filters
 
-export default function Under250Screen() {
+function Under250Screen() {
   const { colors, isDark } = useTheme();
   const { location, zoneId, isOutOfService, serviceUnavailableMessage } = useAppLocation();
   const { isAuthenticated } = useAuth();
@@ -796,7 +797,7 @@ export default function Under250Screen() {
   return (
     <Screen background={isDark ? "#0a0a0a" : "#ffffff"}>
       <View style={{ flex: 1, opacity: isOutOfService ? 0.75 : 1 }}>
-        <FlatList
+        <FlatList refreshControl={<ScreenRefreshControl />}
           data={rows}
           keyExtractor={(row) => row.key}
           renderItem={renderRow}
@@ -866,3 +867,5 @@ export default function Under250Screen() {
     </Screen>
   );
 }
+
+export default withScreenRefresh(Under250Screen);

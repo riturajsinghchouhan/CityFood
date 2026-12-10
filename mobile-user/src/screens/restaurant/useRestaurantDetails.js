@@ -192,13 +192,19 @@ const allMenuItems = (sections) => {
   return out;
 };
 
+// Loaded restaurants survive leaving and re-opening the screen: the skeleton only shows the
+// first time a restaurant is opened, later visits render this copy and refresh behind it.
+const detailsCache = new Map();
+const cacheKey = (slug, zoneId) => `${slug}|${zoneId || ""}`;
+
 export default function useRestaurantDetails({ slug, zoneId, userLocation, targetDishId }) {
   const { isAuthenticated } = useAuth();
-  const [restaurant, setRestaurant] = useState(null);
-  const [loadingRestaurant, setLoadingRestaurant] = useState(true);
+  const [cached] = useState(() => detailsCache.get(cacheKey(slug, zoneId)) || null);
+  const [restaurant, setRestaurant] = useState(() => cached?.restaurant || null);
+  const [loadingRestaurant, setLoadingRestaurant] = useState(() => !cached);
   const [restaurantError, setRestaurantError] = useState(null);
-  const [loadingMenuItems, setLoadingMenuItems] = useState(true);
-  const [menuUnavailable, setMenuUnavailable] = useState(false);
+  const [loadingMenuItems, setLoadingMenuItems] = useState(() => !cached?.restaurant?.menuSections);
+  const [menuUnavailable, setMenuUnavailable] = useState(() => Boolean(cached?.menuUnavailable));
   const [menuVersion, setMenuVersion] = useState(0);
   const fetchedRef = useRef({ done: false, slug: null, zoneId: null });
   const latest = useLatest({ userLocation, isAuthenticated, targetDishId, restaurant });
@@ -269,7 +275,8 @@ export default function useRestaurantDetails({ slug, zoneId, userLocation, targe
 
         const actual = apiRestaurant?.restaurant || apiRestaurant;
         const transformed = transformRestaurant(apiRestaurant, slug);
-        setRestaurant(transformed);
+        const keptMenu = detailsCache.get(cacheKey(slug, zoneId))?.restaurant?.menuSections;
+        setRestaurant(keptMenu ? { ...transformed, menuSections: keptMenu } : transformed);
         fetchedRef.current = { done: true, slug, zoneId };
 
         const outletId = transformed.mongoId || actual?._id || apiRestaurant?._id;
@@ -319,8 +326,10 @@ export default function useRestaurantDetails({ slug, zoneId, userLocation, targe
           .map((v) => String(v).trim())
           .filter((v, i, arr) => arr.indexOf(v) === i);
 
-        setLoadingMenuItems(true);
-        setMenuUnavailable(false);
+        if (!keptMenu) {
+          setLoadingMenuItems(true);
+          setMenuUnavailable(false);
+        }
         if (lookupIds.length === 0) {
           setLoadingMenuItems(false);
           return;
@@ -422,6 +431,10 @@ export default function useRestaurantDetails({ slug, zoneId, userLocation, targe
       cancelled = true;
     };
   }, [slug, zoneId, latest]);
+
+  useEffect(() => {
+    if (restaurant?.menuSections) detailsCache.set(cacheKey(slug, zoneId), { restaurant, menuUnavailable });
+  }, [restaurant, menuUnavailable, slug, zoneId]);
 
   return { restaurant, loadingRestaurant, restaurantError, loadingMenuItems, menuUnavailable, menuVersion };
 }

@@ -30,6 +30,7 @@ import { goTo, useAppBack } from "../../navigation/back";
 import { withProtected } from "../../navigation/Protected";
 import { useTheme } from "../../theme/ThemeContext";
 import { shadow } from "../../theme/tokens";
+import { ScreenRefreshControl, withScreenRefresh } from "../../components/shell/ScreenRefresh";
 
 const PLACEHOLDER_IMAGE = "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=100&q=80";
 
@@ -273,7 +274,7 @@ function UserOrderDetailsScreen() {
         <Text style={{ fontSize: 18, fontWeight: "600", color: t.title }}>Order Details</Text>
       </View>
 
-      <ScrollView contentContainerStyle={{ paddingBottom: 96 + insets.bottom }}>
+      <ScrollView refreshControl={<ScreenRefreshControl />} contentContainerStyle={{ paddingBottom: 96 + insets.bottom }}>
         <View style={{ padding: 16, gap: 16 }}>
           <View style={[cardStyle, { flexDirection: "row", alignItems: "center", gap: 12 }]}>
             <View style={{ backgroundColor: isDark ? "#1e2939" : "#f3f4f6", padding: 8, borderRadius: 8, alignSelf: "flex-start" }}>
@@ -515,7 +516,7 @@ function UserOrderDetailsScreen() {
   );
 }
 
-export default withProtected(UserOrderDetailsScreen);
+export default withScreenRefresh(withProtected(UserOrderDetailsScreen));
 
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center" },

@@ -10,10 +10,11 @@ import { useProfile } from "../../context/ProfileContext";
 import { goTo, useAppBack } from "../../navigation/back";
 import { useTheme } from "../../theme/ThemeContext";
 import { tw } from "../../theme/tokens";
+import { ScreenRefreshControl, withScreenRefresh } from "../../components/shell/ScreenRefresh";
 
 const FALLBACK = "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=800&h=600&fit=crop&q=80";
 
-export default function CollectionDetailScreen() {
+function CollectionDetailScreen() {
   const { id } = useLocalSearchParams();
   const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
@@ -66,7 +67,7 @@ export default function CollectionDetailScreen() {
   return (
     <Screen background={isDark ? "#0a0a0a" : "#ffffff"}>
       {background}
-      <FlatList
+      <FlatList refreshControl={<ScreenRefreshControl />}
         data={items}
         keyExtractor={(r) => r.slug}
         contentContainerStyle={{ padding: 16, paddingBottom: 16 + insets.bottom, gap: 24 }}
@@ -136,3 +137,5 @@ const styles = StyleSheet.create({
   },
   rating: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: tw.green600, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, marginLeft: 8 },
 });
+
+export default withScreenRefresh(CollectionDetailScreen);

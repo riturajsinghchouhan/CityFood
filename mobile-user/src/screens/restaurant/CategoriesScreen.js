@@ -13,6 +13,7 @@ import { useAppBack } from "../../navigation/back";
 import { useTheme } from "../../theme/ThemeContext";
 import { tw } from "../../theme/tokens";
 import { normalizeImageUrl } from "./lib";
+import { ScreenRefreshControl, withScreenRefresh } from "../../components/shell/ScreenRefresh";
 
 // constants/images.js foodImages (fallbacks when a category has no image).
 const FOOD_IMAGES = [
@@ -62,7 +63,7 @@ function CategoryTile({ category, index, size }) {
   );
 }
 
-export default function CategoriesScreen() {
+function CategoriesScreen() {
   const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const goBack = useAppBack();
@@ -180,7 +181,7 @@ export default function CategoriesScreen() {
           </View>
         </View>
       ) : (
-        <FlatList
+        <FlatList refreshControl={<ScreenRefreshControl />}
           data={rows}
           keyExtractor={(row, i) => `${row[0]?.id}-${i}`}
           keyboardShouldPersistTaps="handled"
@@ -209,3 +210,5 @@ const styles = StyleSheet.create({
   emptyIcon: { height: 80, width: 80, borderRadius: 999, alignItems: "center", justifyContent: "center", marginBottom: 24 },
   resetBtn: { marginTop: 32, paddingHorizontal: 32, paddingVertical: 12, borderRadius: 16, boxShadow: "0px 10px 15px -3px rgba(0,0,0,0.1), 0px 4px 6px -4px rgba(0,0,0,0.1)" },
 });
+
+export default withScreenRefresh(CategoriesScreen);

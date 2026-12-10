@@ -29,6 +29,7 @@ import {
   normalizeMenu,
 } from "./categoryLib";
 import { extractImages, getMenuFromResponse, slugify } from "./lib";
+import { ScreenRefreshControl, withScreenRefresh } from "../../components/shell/ScreenRefresh";
 
 const CATEGORY_PAGE_FILTERS_STORAGE_KEY = "food-category-page-filters-v1";
 
@@ -43,7 +44,7 @@ const buildRestaurantPath = (restaurant) => {
   return { pathname: "/restaurants/[slug]", params: { slug: String(slug), dish: String(dishId) } };
 };
 
-export default function CategoryScreen() {
+function CategoryScreen() {
   const { colors, isDark } = useTheme();
   const { category } = useLocalSearchParams();
   const routeCategory = typeof category === "string" ? category : "";
@@ -539,7 +540,7 @@ export default function CategoryScreen() {
           />
           <CategoryFilterChips activeFilters={activeFilters} onToggle={toggleFilter} onOpenFilters={() => setIsFilterOpen(true)} />
         </View>
-        <FlatList
+        <FlatList refreshControl={<ScreenRefreshControl />}
           data={rows}
           keyExtractor={(row) => row.key}
           renderItem={renderRow}
@@ -572,3 +573,5 @@ export default function CategoryScreen() {
     </Screen>
   );
 }
+
+export default withScreenRefresh(CategoryScreen);

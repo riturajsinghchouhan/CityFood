@@ -10,6 +10,7 @@ import { useProfile } from "../../context/ProfileContext";
 import { goTo } from "../../navigation/back";
 import { useTheme } from "../../theme/ThemeContext";
 import { shadow, tw } from "../../theme/tokens";
+import { ScreenRefreshControl, withScreenRefresh } from "../../components/shell/ScreenRefresh";
 
 const STATUS_META = {
   credited: {
@@ -42,7 +43,7 @@ const EMPTY_STATS = {
   rejectedCount: 0,
 };
 
-export default function ReferEarnScreen() {
+function ReferEarnScreen() {
   const { colors, isDark } = useTheme();
   const { userProfile } = useProfile();
   const companyName = useCompanyName();
@@ -220,7 +221,7 @@ export default function ReferEarnScreen() {
 
   return (
     <Screen background={isDark ? "#0a0a0a" : "#f5f5f5"}>
-      <FlatList
+      <FlatList refreshControl={<ScreenRefreshControl />}
         data={loading ? [] : invitedFriends}
         keyExtractor={(item, index) => String(item?.id || item?.refereeId || index)}
         renderItem={renderItem}
@@ -280,3 +281,5 @@ const styles = StyleSheet.create({
   statusText: { fontSize: 11, fontWeight: "500" },
   earned: { fontSize: 12, marginTop: 8 },
 });
+
+export default withScreenRefresh(ReferEarnScreen);

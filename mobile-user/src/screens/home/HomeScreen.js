@@ -42,6 +42,7 @@ import {
   useLandingConfig,
   useMenuCategories,
 } from "./useHomeData";
+import { ScreenRefreshControl, withScreenRefresh } from "../../components/shell/ScreenRefresh";
 
 // Sticky phases: 0 none, 1 search row pinned (web top-2), 2 search row + category bar pinned.
 const SEARCH_STICKY_TOP = 8;
@@ -73,7 +74,7 @@ function SearchRow(props) {
   return <HomeHeaderSearchRow {...props} placeholderIndex={placeholderIndex} placeholders={HOME_SEARCH_PLACEHOLDERS} />;
 }
 
-export default function HomeScreen() {
+function HomeScreen() {
   const insets = useSafeAreaInsets();
   const isFocused = useIsFocused();
   const { isDark } = useTheme();
@@ -422,7 +423,7 @@ export default function HomeScreen() {
     <View style={[styles.root, { backgroundColor: pageBg }]}>
       {isFocused ? <StatusBar style={phase === 2 ? (isDark ? "light" : "dark") : "light"} /> : null}
 
-      <RestaurantGrid
+      <RestaurantGrid refreshControl={<ScreenRefreshControl />}
         restaurants={shouldShowOutOfRadiusHome ? [] : filteredRestaurants}
         isOutOfService={isOutOfService}
         isLoading={showRestaurantSkeleton}
@@ -513,3 +514,5 @@ const styles = StyleSheet.create({
   listContent: { paddingTop: 0 },
   sticky: { position: "absolute", top: 0, left: 0, right: 0, zIndex: 20 },
 });
+
+export default withScreenRefresh(HomeScreen);

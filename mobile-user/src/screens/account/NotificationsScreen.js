@@ -8,6 +8,7 @@ import { useNotificationEvent, useUserNotifications } from "../../context/UserNo
 import { goTo } from "../../navigation/back";
 import { useTheme } from "../../theme/ThemeContext";
 import { shadow, tw } from "../../theme/tokens";
+import { ScreenRefreshControl, withScreenRefresh } from "../../components/shell/ScreenRefresh";
 
 const ICON_MAP = { CheckCircle2: CircleCheck, Tag, Gift, AlertCircle: CircleAlert };
 
@@ -25,7 +26,7 @@ function iconBackground(type, isDark) {
   return isDark ? "rgba(124,45,18,0.4)" : tw.orange100;
 }
 
-export default function NotificationsScreen() {
+function NotificationsScreen() {
   const { colors, isDark } = useTheme();
   const {
     items: broadcastNotifications,
@@ -205,7 +206,7 @@ export default function NotificationsScreen() {
         ) : null}
       </View>
 
-      <FlatList
+      <FlatList refreshControl={<ScreenRefreshControl />}
         data={mergedNotifications}
         keyExtractor={(item) => `${item.source}-${item.id}`}
         renderItem={renderItem}
@@ -260,3 +261,5 @@ const styles = StyleSheet.create({
   emptyTitle: { fontSize: 18, fontWeight: "600", marginTop: 16, marginBottom: 8 },
   emptyText: { fontSize: 14 },
 });
+
+export default withScreenRefresh(NotificationsScreen);

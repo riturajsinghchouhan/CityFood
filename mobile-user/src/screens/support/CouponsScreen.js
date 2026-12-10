@@ -11,6 +11,7 @@ import { c, webVars } from "../../components/support/palette";
 import { Button, Screen, Text, toast } from "../../components/ui";
 import { goTo } from "../../navigation/back";
 import { useTheme } from "../../theme/ThemeContext";
+import { ScreenRefreshControl, withScreenRefresh } from "../../components/shell/ScreenRefresh";
 
 async function handleCopy(code) {
   const value = String(code || "").trim();
@@ -68,7 +69,7 @@ function CouponRow({ offer, isDark, v }) {
   );
 }
 
-export default function CouponsScreen() {
+function CouponsScreen() {
   const { isDark } = useTheme();
   const v = webVars(isDark);
   const insets = useSafeAreaInsets();
@@ -113,7 +114,7 @@ export default function CouponsScreen() {
   return (
     <Screen background={isDark ? "#0a0a0a" : "#f5f5f5"}>
       <FadeIn style={styles.flex}>
-        <FlatList
+        <FlatList refreshControl={<ScreenRefreshControl />}
           data={loading ? [] : sortedOffers}
           keyExtractor={(o, i) => String(o?.id || o?.offerId || o?.couponCode || i)}
           renderItem={({ item }) => <CouponRow offer={item} isDark={isDark} v={v} />}
@@ -183,3 +184,5 @@ const styles = StyleSheet.create({
   expiry: { fontSize: 11, color: c.gray500, marginTop: 4 },
   copyBtn: { height: 36, paddingHorizontal: 12, borderRadius: 12 },
 });
+
+export default withScreenRefresh(CouponsScreen);

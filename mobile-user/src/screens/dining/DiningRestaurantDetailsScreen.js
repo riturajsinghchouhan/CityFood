@@ -16,6 +16,7 @@ import { useTheme } from "../../theme/ThemeContext";
 import { brand, tw } from "../../theme/tokens";
 import { getMenuFromResponse } from "../browse/lib";
 import { NAV_KEYS, formatTimeValue, getNavState, navigateWithState, pal } from "./diningLib";
+import { ScreenRefreshControl, withScreenRefresh } from "../../components/shell/ScreenRefresh";
 
 const formatAddress = (restaurant) =>
   restaurant?.location?.formattedAddress ||
@@ -178,7 +179,7 @@ function GuestSheet({ visible, onClose, maxCapacity, occupiedSeats, remainingSea
   );
 }
 
-export default function DiningRestaurantDetailsScreen() {
+function DiningRestaurantDetailsScreen() {
   const { slug, diningType } = useLocalSearchParams();
   const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
@@ -325,7 +326,7 @@ export default function DiningRestaurantDetailsScreen() {
 
   return (
     <Screen background={pageBg}>
-      <ScrollView
+      <ScrollView refreshControl={<ScreenRefreshControl />}
         ref={scrollRef}
         stickyHeaderIndices={[1]}
         showsVerticalScrollIndicator={false}
@@ -809,3 +810,5 @@ const styles = StyleSheet.create({
   bookedLabel: { fontSize: 10, fontWeight: "900", letterSpacing: -0.5, opacity: 0.6 },
   continueBtn: { marginTop: 24, height: 48, width: "100%", borderRadius: 16 },
 });
+
+export default withScreenRefresh(DiningRestaurantDetailsScreen);
