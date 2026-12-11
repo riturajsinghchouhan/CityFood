@@ -11,7 +11,7 @@
     },
     "production": {
       "channel": "production",
-      "android": { "buildType": "apk", "credentialsSource": "local" }
+      "android": { "buildType": "app-bundle", "credentialsSource": "local" }
     }
   }
 }
