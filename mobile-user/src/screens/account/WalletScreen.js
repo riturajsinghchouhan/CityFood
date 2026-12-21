@@ -17,6 +17,7 @@ import { useCompanyName } from "../../context/AppSettingsContext";
 import { useAppBack } from "../../navigation/back";
 import { useTheme } from "../../theme/ThemeContext";
 import { shadow, tw } from "../../theme/tokens";
+import { ScreenRefreshControl, withScreenRefresh } from "../../components/shell/ScreenRefresh";
 
 const FILTERS = [
   { id: "all", label: "All Transactions" },
@@ -57,7 +58,7 @@ function TxIcon({ type, isDark }) {
   return null;
 }
 
-export default function WalletScreen() {
+function WalletScreen() {
   const companyName = useCompanyName();
   const goBack = useAppBack();
   const { isDark } = useTheme();
@@ -265,7 +266,7 @@ export default function WalletScreen() {
           </View>
         </View>
       ) : (
-        <FlatList
+        <FlatList refreshControl={<ScreenRefreshControl />}
           data={filteredTransactions}
           keyExtractor={(item, index) => String(item.id || item._id || index)}
           renderItem={renderItem}
@@ -362,3 +363,5 @@ const styles = StyleSheet.create({
   lineShort: { height: 8, width: "50%", borderRadius: 4 },
   emptyText: { fontSize: 14, fontWeight: "500", textAlign: "center" },
 });
+
+export default withScreenRefresh(WalletScreen);

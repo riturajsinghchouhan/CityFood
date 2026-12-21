@@ -12,6 +12,7 @@ import { withProtected } from "../../navigation/Protected";
 import { useTheme } from "../../theme/ThemeContext";
 import { tw } from "../../theme/tokens";
 import { formatBookingLocation, formatDayMonth, pal } from "./diningLib";
+import { ScreenRefreshControl, withScreenRefresh } from "../../components/shell/ScreenRefresh";
 
 const getStatusLabel = (status) => {
   const key = String(status || "").toLowerCase();
@@ -227,7 +228,7 @@ function MyBookingsScreen() {
         <Text style={[styles.headerTitle, { color: isDark ? "#ffffff" : tw.gray800 }]}>My Table Bookings</Text>
       </View>
 
-      <FlatList
+      <FlatList refreshControl={<ScreenRefreshControl />}
         data={bookings}
         keyExtractor={(item, index) => String(item._id || index)}
         renderItem={({ item }) => <BookingCard booking={item} onReview={() => setSelectedBooking(item)} />}
@@ -256,7 +257,7 @@ function MyBookingsScreen() {
   );
 }
 
-export default withProtected(MyBookingsScreen);
+export default withScreenRefresh(withProtected(MyBookingsScreen));
 
 const styles = StyleSheet.create({
   header: {

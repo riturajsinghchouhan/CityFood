@@ -17,6 +17,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AppIntroSplashHost } from "../components/shell/AppIntroSplash";
 import LocationGuard from "../components/shell/LocationGuard";
+import NetworkGate from "../components/shell/NetworkGate";
 import { SearchOverlayHost } from "../components/shell/SearchOverlay";
 import { toast, Toaster } from "../components/ui/Toast";
 import { AppProviders } from "../context/AppProviders";
@@ -99,6 +100,7 @@ function RootStack() {
       <SearchOverlayHost />
       <AppIntroSplashHost enabled={!OUTSIDE_USER_PATHS.has(pathname)} />
       <Toaster />
+      <NetworkGate />
       <BrandSplash />
     </>
   );

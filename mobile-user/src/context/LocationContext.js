@@ -20,6 +20,7 @@ const DB_LOCATION_FETCH_TTL_MS = 2 * 60 * 1000;
 const DB_UPDATE_MIN_DISTANCE_METERS = 30;
 const DB_UPDATE_MIN_INTERVAL_MS = 90 * 1000;
 const ZONE_CACHE_TTL_MS = 30 * 1000;
+const ZONE_RETRY_MS = 4000;
 const OUT_OF_SERVICE_STATUSES = new Set(["OUT_OF_SERVICE", "OUT_OF_RADIUS", "OUT_OF_ZONE"]);
 const COORDS_PATTERN = /^-?\d+\.\d+,\s*-?\d+\.\d+$/;
 const TIMEOUT = 3;
@@ -644,7 +645,8 @@ export function LocationProvider({ children }) {
       storedZoneRef.current = { zoneId: savedZoneId || null, zoneStatus: savedZoneStatus || null, zone: savedZone || null };
       setZoneId(savedZoneId || null);
       setZone(savedZone || null);
-      setZoneStatus(savedZoneId ? "IN_SERVICE" : savedZoneStatus || "loading");
+      // A saved out-of-service status may come from a failed lookup; it is re-detected below.
+      setZoneStatus(savedZoneId ? "IN_SERVICE" : "loading");
       setHydrated(true);
     });
     return () => {
@@ -830,6 +832,8 @@ export function LocationProvider({ children }) {
     [persistZoneContext],
   );
 
+  const zoneRetryRef = useRef(null);
+  const detectZoneRef = useRef(null);
   const detectZone = useCallback(
     async (lat, lng) => {
       if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
@@ -864,20 +868,31 @@ export function LocationProvider({ children }) {
           if (key) zoneInFlight.set(key, promise);
         }
         const data = await promise;
+        clearTimeout(zoneRetryRef.current);
         if (key) zoneCache.set(key, { ts: now, payload: data });
         applyZonePayload(data);
       } catch (err) {
+        // A failed lookup (offline, timeout, server error) says nothing about the zone: don't
+        // mark the user out of service or persist it, keep any known zone and retry shortly.
         setZoneError(err?.message || "Failed to detect zone");
-        setZoneStatus("OUT_OF_SERVICE");
-        setZoneId(null);
-        setZone(null);
-        persistZoneContext({ status: "OUT_OF_SERVICE" });
+        if (!storedZoneRef.current.zoneId) {
+          setZoneStatus("ERROR");
+          setZoneId(null);
+          setZone(null);
+        }
+        clearTimeout(zoneRetryRef.current);
+        zoneRetryRef.current = setTimeout(() => detectZoneRef.current?.(lat, lng), ZONE_RETRY_MS);
       } finally {
         setZoneLoading(false);
       }
     },
     [applyZonePayload, persistZoneContext],
   );
+
+  useEffect(() => {
+    detectZoneRef.current = detectZone;
+  }, [detectZone]);
+  useEffect(() => () => clearTimeout(zoneRetryRef.current), []);
 
   const rawLat = location?.latitude !== undefined ? location.latitude : location?.lat;
   const rawLng = location?.longitude !== undefined ? location.longitude : location?.lng;
@@ -895,6 +910,7 @@ export function LocationProvider({ children }) {
         Math.abs(prev.longitude - lng) > 0.0001;
       if (changed) {
         prevZoneCoordsRef.current = { latitude: lat, longitude: lng };
+        clearTimeout(zoneRetryRef.current);
         setZoneStatus("loading");
         clearTimeout(zoneDebounceRef.current);
         zoneDebounceRef.current = setTimeout(() => detectZone(lat, lng), 350);

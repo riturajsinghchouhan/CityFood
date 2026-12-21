@@ -45,3 +45,6 @@ yarn-error.*
 
 # web reference screenshots (local only)
 .reference/
+
+# EAS local signing credentials
+credentials.json

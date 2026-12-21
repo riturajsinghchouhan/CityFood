@@ -55,6 +55,7 @@ import {
   toCartCoupon,
   toPricingItems,
 } from "./cartUtils";
+import { ScreenRefreshControl, withScreenRefresh } from "../../components/shell/ScreenRefresh";
 
 const orderSound = require("../../../assets/sounds/zomato_sms.mp3");
 
@@ -84,7 +85,7 @@ function EmptyCart({ onBack }) {
   );
 }
 
-export default function CartScreen() {
+function CartScreen() {
   const p = useCartPalette();
   const goBack = useAppBack();
   const { companyName, settings } = useAppSettings();
@@ -1124,7 +1125,7 @@ export default function CartScreen() {
         </Pressable>
       </View>
 
-      <ScrollView
+      <ScrollView refreshControl={<ScreenRefreshControl />}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingBottom: 176 }}
         automaticallyAdjustKeyboardInsets
@@ -1317,3 +1318,5 @@ const styles = StyleSheet.create({
   emptyTitle: { fontSize: 18, fontWeight: "600", marginBottom: 4 },
   emptySub: { fontSize: 14, marginBottom: 16, textAlign: "center" },
 });
+
+export default withScreenRefresh(CartScreen);

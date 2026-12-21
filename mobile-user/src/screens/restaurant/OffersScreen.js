@@ -12,6 +12,7 @@ import { useAppBack } from "../../navigation/back";
 import { useTheme } from "../../theme/ThemeContext";
 import { tw } from "../../theme/tokens";
 import { RUPEE } from "./lib";
+import { ScreenRefreshControl, withScreenRefresh } from "../../components/shell/ScreenRefresh";
 
 // assets/offerpagebanner.svg drawn with react-native-svg (object-cover).
 function OfferBanner() {
@@ -31,7 +32,7 @@ function OfferBanner() {
   );
 }
 
-export default function OffersScreen() {
+function OffersScreen() {
   const { isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const goBack = useAppBack();
@@ -71,7 +72,7 @@ export default function OffersScreen() {
 
   return (
     <Screen background={isDark ? "#0a0a0a" : "#ffffff"} edges={[]} statusBarStyle="light">
-      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
+      <ScrollView refreshControl={<ScreenRefreshControl />} contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
         <View style={{ width: "100%", height: height * 0.25, overflow: "hidden" }}>
           <OfferBanner />
           <Pressable onPress={goBack} style={[styles.back, { top: insets.top + 16 }]}>
@@ -195,3 +196,5 @@ const styles = StyleSheet.create({
   coupon: { borderWidth: 1, borderRadius: 12, padding: 16, gap: 8, boxShadow: "0px 1px 2px rgba(0,0,0,0.05)" },
   titleBadge: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6, backgroundColor: tw.blue600 },
 });
+
+export default withScreenRefresh(OffersScreen);

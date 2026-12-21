@@ -23,6 +23,7 @@ import { useSearchOverlay } from "../../context/SearchOverlayContext";
 import { useTheme } from "../../theme/ThemeContext";
 import { shadow, tw } from "../../theme/tokens";
 import { NAV_KEYS, navigateWithState, slugifyValue } from "./diningLib";
+import { ScreenRefreshControl, withScreenRefresh } from "../../components/shell/ScreenRefresh";
 
 const getCoordinates = (restaurant) => {
   const latitude = restaurant?.location?.latitude;
@@ -68,7 +69,7 @@ const firstNumber = (value) => {
 
 const LOADING_ROWS = Array.from({ length: 6 }, (_, i) => ({ skeleton: true, key: `restaurant-skeleton-${i}` }));
 
-export default function DiningScreen() {
+function DiningScreen() {
   const { isDark } = useTheme();
   const { location, zoneId } = useAppLocation();
   const { openSearch, closeSearch, setSearchValue } = useSearchOverlay();
@@ -334,7 +335,7 @@ export default function DiningScreen() {
         />
       </View>
 
-      <FlatList
+      <FlatList refreshControl={<ScreenRefreshControl />}
         data={data}
         keyExtractor={(item) => (item.skeleton ? item.key : String(item._id || item.id))}
         ListHeaderComponent={listHeader}
@@ -394,3 +395,5 @@ const styles = StyleSheet.create({
   // web pb-40 on the page plus the content block's pb-4.
   listContent: { paddingBottom: 16 + 160 - 78 },
 });
+
+export default withScreenRefresh(DiningScreen);

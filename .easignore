@@ -1,0 +1,43 @@
+# Repo-root EAS ignore: EAS archives from the git root, so keep the non-app folders and
+# all dependency/build output out of the upload. Safe for every mobile-* app build.
+
+# not part of any mobile build
+Backend/
+Frontend/
+releases/
+uploads/
+old db/
+keystores/
+
+# dependencies and generated output, at any depth
+node_modules/
+.expo/
+dist/
+web-build/
+.gradle/
+.cxx/
+.kotlin/
+**/android/build/
+**/android/app/build/
+**/android/app/.cxx/
+**/ios/Pods/
+**/ios/build/
+
+# secrets and local-only files (same as .gitignore)
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.pem
+*.apk
+*.aab
+*.zip
+*.dump
+backups/
+.reference/
+credentials.json
+branch_structure.json
+temp_auto_push.bat
+temp_interactive_push.bat
+.git/

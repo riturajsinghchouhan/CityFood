@@ -16,6 +16,7 @@ import { withProtected } from "../../navigation/Protected";
 import { store } from "../../storage";
 import { useTheme } from "../../theme/ThemeContext";
 import { shadow } from "../../theme/tokens";
+import { ScreenRefreshControl, withScreenRefresh } from "../../components/shell/ScreenRefresh";
 
 const FETCH_LIMIT = 100;
 const POLL_MS = 60000;
@@ -421,7 +422,7 @@ Order again from this restaurant in the ${companyName} app.`;
   return (
     <Screen background={c.page}>
       {header}
-      <FlatList
+      <FlatList refreshControl={<ScreenRefreshControl />}
         data={data}
         keyExtractor={(item) => item.key}
         renderItem={renderItem}
@@ -455,7 +456,7 @@ Order again from this restaurant in the ${companyName} app.`;
   );
 }
 
-export default withProtected(OrdersScreen);
+export default withScreenRefresh(withProtected(OrdersScreen));
 
 const styles = StyleSheet.create({
   header: { padding: 16, flexDirection: "row", alignItems: "center", borderBottomWidth: 1, zIndex: 10, ...shadow.sm },

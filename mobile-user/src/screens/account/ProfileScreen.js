@@ -34,9 +34,9 @@ import { useAuth } from "../../context/AuthContext";
 import { useCompanyName } from "../../context/AppSettingsContext";
 import { useProfile } from "../../context/ProfileContext";
 import { unregisterPushDevice } from "../../lib/push";
-import { goTo } from "../../navigation/back";
 import { useTheme } from "../../theme/ThemeContext";
 import { brand, fontFamilyByWeight, shadow, tw } from "../../theme/tokens";
+import { ScreenRefreshControl, withScreenRefresh } from "../../components/shell/ScreenRefresh";
 
 // Session cache, like the web's module-level profilePageCache.
 const profilePageCache = {
@@ -107,7 +107,7 @@ function SectionTitle({ title }) {
   );
 }
 
-export default function ProfileScreen() {
+function ProfileScreen() {
   const { userProfile, vegMode, setVegMode, getDefaultAddress, addresses } = useProfile();
   const { logout } = useAuth();
   const { colors, isDark, mode: appearance, setMode: setAppearance } = useTheme();
@@ -260,9 +260,9 @@ export default function ProfileScreen() {
 
   return (
     <Screen background={isDark ? "#0a0a0a" : "#f5f5f5"}>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView refreshControl={<ScreenRefreshControl />} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
-          <Pressable onPress={() => goTo("/")} style={styles.backBtn} hitSlop={8}>
+          <Pressable onPress={() => router.navigate("/")} style={styles.backBtn} hitSlop={8}>
             <ArrowLeft size={20} color={isDark ? "#ffffff" : "#000000"} />
           </Pressable>
         </View>
@@ -744,3 +744,5 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
 });
+
+export default withScreenRefresh(ProfileScreen);
