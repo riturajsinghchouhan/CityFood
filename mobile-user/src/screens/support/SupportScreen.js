@@ -11,6 +11,7 @@ import { Button, Card, Input, inputFont, Screen, Text, toast } from "../../compo
 import { goTo, useBackOverride } from "../../navigation/back";
 import { useTheme } from "../../theme/ThemeContext";
 import { shadow } from "../../theme/tokens";
+import { ScreenRefreshControl, withScreenRefresh } from "../../components/shell/ScreenRefresh";
 
 const orderIssues = ["Item missing", "Wrong item", "Not delivered", "Payment issue"];
 const restaurantIssues = ["Bad service", "Wrong info", "Other"];
@@ -48,7 +49,7 @@ function statusColors(status) {
   return { bg: c.slate100, fg: c.slate700 };
 }
 
-export default function SupportScreen() {
+function SupportScreen() {
   const { isDark } = useTheme();
   const v = webVars(isDark);
   const insets = useSafeAreaInsets();
@@ -445,7 +446,7 @@ export default function SupportScreen() {
     <Screen background={isDark ? "#0a0a0a" : "#f5f5f5"}>
       <KeyboardAvoidingView behavior="padding" style={styles.flex}>
         <FadeIn style={styles.flex}>
-          <FlatList
+          <FlatList refreshControl={<ScreenRefreshControl />}
             data={loadingTickets ? [] : tickets}
             keyExtractor={(t, i) => String(t?._id || t?.id || i)}
             renderItem={renderTicket}
@@ -506,3 +507,5 @@ const styles = StyleSheet.create({
   statusText: { fontSize: 11, fontWeight: "600" },
   reply: { fontSize: 12, marginTop: 8 },
 });
+
+export default withScreenRefresh(SupportScreen);

@@ -397,6 +397,8 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     paddingLeft: 56,
     paddingRight: 64,
+    paddingVertical: 0,
+    textAlignVertical: "center",
     fontSize: 16,
     boxShadow: "0px 1px 2px rgba(0,0,0,0.05)",
     ...inputFont,

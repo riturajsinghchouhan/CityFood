@@ -12,6 +12,7 @@ import { useAppLocation } from "../../context/LocationContext";
 import { useAppBack } from "../../navigation/back";
 import { useTheme } from "../../theme/ThemeContext";
 import { tw } from "../../theme/tokens";
+import { ScreenRefreshControl, withScreenRefresh } from "../../components/shell/ScreenRefresh";
 
 const BANNER = require("../../../assets/images/gourmet_new_banner.png");
 
@@ -98,7 +99,7 @@ function GourmetCard({ item, favorite, onToggleFavorite }) {
   );
 }
 
-export default function GourmetScreen() {
+function GourmetScreen() {
   const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const goBack = useAppBack();
@@ -141,7 +142,7 @@ export default function GourmetScreen() {
 
   return (
     <Screen background={isDark ? "#0a0a0a" : "#ffffff"} edges={[]} statusBarStyle="light">
-      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
+      <ScrollView refreshControl={<ScreenRefreshControl />} contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
         <View style={[styles.banner, { height: height * 0.3 }]}>
           <AppImage src={BANNER} placeholderType="none" style={[StyleSheet.absoluteFill, { transform: [{ scale: 1.05 }] }]} />
           <LinearGradient colors={["transparent", "rgba(0,0,0,0.4)", "rgba(0,0,0,0.8)"]} style={StyleSheet.absoluteFill} />
@@ -250,3 +251,5 @@ const styles = StyleSheet.create({
   meta: { fontSize: 12, fontWeight: "700", color: tw.gray500, letterSpacing: -0.3 },
   offer: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 16, alignSelf: "flex-start" },
 });
+
+export default withScreenRefresh(GourmetScreen);

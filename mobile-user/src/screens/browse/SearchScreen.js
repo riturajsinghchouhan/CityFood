@@ -434,7 +434,7 @@ export default function SearchScreen() {
 const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, paddingVertical: 8, borderBottomWidth: 1, zIndex: 50 },
   backBtn: { padding: 6, borderRadius: 999 },
-  input: { height: 40, borderRadius: 16, borderWidth: 1, paddingLeft: 40, paddingRight: 80, fontSize: 14 },
+  input: { height: 40, borderRadius: 16, borderWidth: 1, paddingLeft: 40, paddingRight: 80, paddingVertical: 0, textAlignVertical: "center", fontSize: 14 },
   inputRight: { position: "absolute", right: 6, flexDirection: "row", alignItems: "center", gap: 4 },
   micBtn: { padding: 6, borderRadius: 12 },
   blockTitle: { fontSize: 11, fontWeight: "900", letterSpacing: 1.6, color: tw.gray400 },

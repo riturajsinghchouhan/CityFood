@@ -1,7 +1,7 @@
 // Port of Frontend/src/modules/Food/pages/user/Under250.jsx (bottom-nav tab).
 // The web imports PageNavbar but does not render it ("Header removed"), so neither does this screen.
 import * as Clipboard from "expo-clipboard";
-import { router, useFocusEffect } from "expo-router";
+import { router } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, Linking, Share, View } from "react-native";
 import {
@@ -39,6 +39,7 @@ import {
   getMenuFromResponse,
   getUnder250DiscountPercent,
 } from "./lib";
+import { ScreenRefreshControl, withScreenRefresh } from "../../components/shell/ScreenRefresh";
 
 const normalizeFilters = (parsed) => ({
   selectedSort: typeof parsed?.selectedSort === "string" ? parsed.selectedSort : null,
@@ -80,16 +81,20 @@ const pageCache = {
   fetchedIds: null,
 };
 
+// The scan intro plays once per app session, on the first visit only.
+let scanIntroPlayed = false;
+
 const HEADER_ROWS = 3; // banner, sticky chips, filters
 
-export default function Under250Screen() {
+function Under250Screen() {
   const { colors, isDark } = useTheme();
   const { location, zoneId, isOutOfService, serviceUnavailableMessage } = useAppLocation();
   const { isAuthenticated } = useAuth();
   const { addToCart, updateQuantity, removeFromCart, getCartItem, cart } = useCart();
 
   const [initialCacheValid] = useState(() => pageCache.zoneId === zoneId);
-  const [showScanAnimation, setShowScanAnimation] = useState(true);
+  const [showScanAnimation, setShowScanAnimation] = useState(() => !scanIntroPlayed);
+  const skipFirstRestaurantFetchRef = useRef(Boolean(initialCacheValid && pageCache.allRawRestaurants));
   const [showSearch, setShowSearch] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState(null);
@@ -129,13 +134,10 @@ export default function Under250Screen() {
     locationRef.current = location;
   }, [location]);
 
-  // The web page remounts (and replays the scan intro) on every visit; tabs stay mounted.
-  useFocusEffect(
-    useCallback(() => {
-      setShowScanAnimation(true);
-    }, []),
-  );
-  const onScanComplete = useCallback(() => setShowScanAnimation(false), []);
+  const onScanComplete = useCallback(() => {
+    scanIntroPlayed = true;
+    setShowScanAnimation(false);
+  }, []);
 
   // Restore persisted filters (web: scoped storage key food-under-250-filters).
   useEffect(() => {
@@ -303,6 +305,11 @@ export default function Under250Screen() {
 
   // 1. Raw restaurant list.
   useEffect(() => {
+    // Remount with a valid cache: keep the cached list instead of refetching behind a skeleton.
+    if (skipFirstRestaurantFetchRef.current) {
+      skipFirstRestaurantFetchRef.current = false;
+      return undefined;
+    }
     let cancelled = false;
     (async () => {
       try {
@@ -790,7 +797,7 @@ export default function Under250Screen() {
   return (
     <Screen background={isDark ? "#0a0a0a" : "#ffffff"}>
       <View style={{ flex: 1, opacity: isOutOfService ? 0.75 : 1 }}>
-        <FlatList
+        <FlatList refreshControl={<ScreenRefreshControl />}
           data={rows}
           keyExtractor={(row) => row.key}
           renderItem={renderRow}
@@ -860,3 +867,5 @@ export default function Under250Screen() {
     </Screen>
   );
 }
+
+export default withScreenRefresh(Under250Screen);

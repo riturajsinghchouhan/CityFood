@@ -55,6 +55,7 @@ import {
   WEB_ORIGIN,
 } from "./lib";
 import useRestaurantDetails from "./useRestaurantDetails";
+import { ScreenRefreshControl, withScreenRefresh } from "../../components/shell/ScreenRefresh";
 
 const EMERALD = "#009966";
 const PAGE_SIZE = 20;
@@ -110,7 +111,7 @@ function RestaurantDetailsContent() {
   const { restaurant: loadedRestaurant, loadingRestaurant, restaurantError, loadingMenuItems, menuUnavailable, menuVersion } =
     useRestaurantDetails({ slug, zoneId, userLocation, targetDishId });
 
-  const [showScanAnimation, setShowScanAnimation] = useState(true);
+  const [showScanAnimation, setShowScanAnimation] = useState(() => !scanAnimationSeen);
   const [showSearch, setShowSearch] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
@@ -696,7 +697,10 @@ function RestaurantDetailsContent() {
     return (
       <Screen background={pageBg}>
         <RestaurantDetailSkeleton />
-        {showScanAnimation ? <MenuScanAnimation duration={2200} onComplete={() => setShowScanAnimation(false)} /> : null}
+        {showScanAnimation ? <MenuScanAnimation duration={2200} onComplete={() => {
+              scanAnimationSeen = true;
+              setShowScanAnimation(false);
+            }} /> : null}
       </Screen>
     );
   }
@@ -1135,7 +1139,7 @@ function RestaurantDetailsContent() {
 
   return (
     <Screen background={pageBg}>
-      <SectionList
+      <SectionList refreshControl={<ScreenRefreshControl />}
         ref={listRef}
         sections={listSections}
         keyExtractor={(row) => row.key}
@@ -1245,7 +1249,10 @@ class RestaurantDetailsErrorBoundary extends Component {
   }
 }
 
-export default function RestaurantDetailsScreen() {
+// The menu scan animation plays only the first time a restaurant opens in this app session.
+let scanAnimationSeen = false;
+
+function RestaurantDetailsScreen() {
   return (
     <RestaurantDetailsErrorBoundary>
       <RestaurantDetailsContent />
@@ -1322,3 +1329,5 @@ const styles = StyleSheet.create({
   },
   fssaiBox: { height: 48, width: 80, backgroundColor: "#ffffff", borderRadius: 8, borderWidth: 1, borderColor: tw.gray100, boxShadow: "0px 1px 2px rgba(0,0,0,0.05)" },
 });
+
+export default withScreenRefresh(RestaurantDetailsScreen);

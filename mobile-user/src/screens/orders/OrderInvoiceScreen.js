@@ -13,6 +13,7 @@ import { goTo } from "../../navigation/back";
 import { withProtected } from "../../navigation/Protected";
 import { useTheme } from "../../theme/ThemeContext";
 import { shadow } from "../../theme/tokens";
+import { ScreenRefreshControl, withScreenRefresh } from "../../components/shell/ScreenRefresh";
 
 function numberToWords(num) {
   const a = ["", "One ", "Two ", "Three ", "Four ", "Five ", "Six ", "Seven ", "Eight ", "Nine ", "Ten ", "Eleven ", "Twelve ", "Thirteen ", "Fourteen ", "Fifteen ", "Sixteen ", "Seventeen ", "Eighteen ", "Nineteen "];
@@ -142,7 +143,7 @@ function OrderInvoiceScreen() {
 
   return (
     <Screen background={page}>
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 24 }}>
+      <ScrollView refreshControl={<ScreenRefreshControl />} contentContainerStyle={{ padding: 16, gap: 24 }}>
         <View style={styles.topBar}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 16 }}>
             <Pressable onPress={() => goTo(`/orders/${orderId}`)} style={styles.iconBtn}>
@@ -295,7 +296,7 @@ function OrderInvoiceScreen() {
   );
 }
 
-export default withProtected(OrderInvoiceScreen);
+export default withScreenRefresh(withProtected(OrderInvoiceScreen));
 
 const styles = StyleSheet.create({
   topBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },

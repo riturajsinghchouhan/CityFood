@@ -10,6 +10,7 @@ import { Dialog, Screen, Text, inputFont } from "../../components/ui";
 import { useAppBack } from "../../navigation/back";
 import { useTheme } from "../../theme/ThemeContext";
 import { tw } from "../../theme/tokens";
+import { ScreenRefreshControl, withScreenRefresh } from "../../components/shell/ScreenRefresh";
 
 // Web gradient classes. Two of them use an invalid "to-#55254b" class, so they fade to transparent.
 const GRADIENTS = [
@@ -57,7 +58,7 @@ function Illustration() {
   );
 }
 
-export default function CollectionsScreen() {
+function CollectionsScreen() {
   const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const goBack = useAppBack();
@@ -94,7 +95,7 @@ export default function CollectionsScreen() {
 
   return (
     <Screen background={isDark ? "#0a0a0a" : "#ffffff"} edges={[]}>
-      <ScrollView stickyHeaderIndices={[1]} contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
+      <ScrollView refreshControl={<ScreenRefreshControl />} stickyHeaderIndices={[1]} contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
         {/* collectionspagebanner.png is unrecoverable: the banner area keeps its size and background. */}
         <LinearGradient colors={["#fffbeb", "#ffffff"]} style={{ width: "100%", height: Math.max(height * 0.25, insets.top + 64) }} />
 
@@ -238,3 +239,5 @@ const styles = StyleSheet.create({
   input: { height: 48, fontSize: 16, borderWidth: 2, borderRadius: 12, paddingHorizontal: 12 },
   modalBtn: { flex: 1, height: 44, borderRadius: 12, alignItems: "center", justifyContent: "center" },
 });
+
+export default withScreenRefresh(CollectionsScreen);

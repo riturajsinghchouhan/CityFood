@@ -6,6 +6,7 @@
 // toasts visible above it, as sonner's were on web. Android back closes only the reject popup
 // (as its Cancel does); the order popup itself cannot be dismissed by back, as on web.
 import dayjs from "dayjs";
+import { Calendar, ChevronDown, ChevronUp, FileText, Minus, Plus, Printer } from "lucide-react-native";
 import { Calendar, ChevronDown, ChevronUp, FileText, IndianRupee, Minus, Plus, Printer } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -84,6 +85,17 @@ const formatTime = (seconds) => {
   return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
 };
 
+// OrdersMain getPopupOrderTotal
+function getPopupOrderTotal(o) {
+  if (!o) return 0;
+  const direct = Number(o.total);
+  if (Number.isFinite(direct) && direct > 0) return direct;
+  const pricing = Number(o.pricing?.total);
+  if (Number.isFinite(pricing) && pricing > 0) return pricing;
+  const due = Number(o.payment?.amountDue);
+  if (Number.isFinite(due) && due > 0) return due;
+  const items = Array.isArray(o.items) ? o.items : [];
+  const sum = items.reduce((acc, item) => {
 // OrdersMain getPopupOrderEarnings: restaurant's net payout & breakdown (never the customer's total bill).
 function getPopupOrderEarnings(orderLike) {
   if (!orderLike) {
@@ -104,9 +116,12 @@ function getPopupOrderEarnings(orderLike) {
   const items = Array.isArray(orderLike.items) ? orderLike.items : [];
   const itemsTotal = items.reduce((sum, item) => {
     const price = Number(item?.price || 0);
+    const qty = Number(item?.quantity || 0);
+    return acc + (Number.isFinite(price) ? price : 0) * (Number.isFinite(qty) ? qty : 0);
     const qty = Number(item?.quantity || 1);
     return sum + (Number.isFinite(price) ? price : 0) * (Number.isFinite(qty) ? qty : 0);
   }, 0);
+  return Number.isFinite(sum) ? sum : 0;
 
   const itemSubtotal = Number(p.subtotal || p.itemsTotal || p.itemSubtotal) || itemsTotal;
   const packagingFee = Number(p.packagingFee || 0) || 0;
@@ -152,6 +167,14 @@ function CartIcon({ color }) {
   return (
     <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
       <Path d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+    </Svg>
+  );
+}
+
+function ReceiptIcon({ color }) {
+  return (
+    <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+      <Path d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z" />
     </Svg>
   );
 }
@@ -399,6 +422,10 @@ function PopupBody({ order, queueLength, onReject }) {
           </Text>
         </View>
 
+        <View style={styles.totalRow}>
+          <View style={styles.rowGap2}>
+            <ReceiptIcon color={tw.gray700} />
+            <Text style={styles.semibold}>Total bill</Text>
         <View style={styles.earningSection}>
           <View style={styles.earningHeader}>
             <View style={styles.rowGap2}>
@@ -412,6 +439,7 @@ function PopupBody({ order, queueLength, onReject }) {
             </View>
             <Text style={styles.earningAmount}>{formatMoney(earnings.restaurantNet)}</Text>
           </View>
+          <Text style={styles.total}>₹{getPopupOrderTotal(order)}</Text>
 
           <View style={styles.earningToggleWrap}>
             <Pressable
@@ -775,6 +803,7 @@ const styles = StyleSheet.create({
   noItems: { fontSize: 14, color: tw.gray500 },
   cutlery: { marginBottom: 8, flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 10, padding: 8 },
   cutleryText: { fontSize: 14, fontWeight: "500" },
+  totalRow: {
   earningSection: {
     marginBottom: 8,
     paddingVertical: 8,
@@ -786,6 +815,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    paddingVertical: 6,
   },
   earningIconWrap: {
     width: 30,
@@ -804,9 +834,12 @@ const styles = StyleSheet.create({
     marginTop: 8,
     paddingTop: 6,
     borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: tw.gray200,
     borderStyle: "dashed",
     borderTopColor: tw.gray200,
   },
+  total: { fontSize: 16, fontWeight: "700", color: tw.gray900 },
   earningToggleBtn: {
     flexDirection: "row",
     alignItems: "center",

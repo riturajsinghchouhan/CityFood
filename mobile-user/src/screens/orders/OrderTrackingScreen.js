@@ -55,6 +55,7 @@ import { goTo, useAppBack } from "../../navigation/back";
 import { withProtected } from "../../navigation/Protected";
 import { useTheme } from "../../theme/ThemeContext";
 import { shadow } from "../../theme/tokens";
+import { ScreenRefreshControl, withScreenRefresh } from "../../components/shell/ScreenRefresh";
 
 const GREEN = "#00a63e"; // bg-green-600
 const RED = "#e7000b"; // bg-red-600
@@ -895,7 +896,7 @@ function OrderTrackingScreen() {
         ) : null}
       </View>
 
-      <ScrollView contentContainerStyle={{ paddingBottom: 96 + insets.bottom }}>
+      <ScrollView refreshControl={<ScreenRefreshControl />} contentContainerStyle={{ paddingBottom: 96 + insets.bottom }}>
         {!isDeliveredOrder && orderStatus !== "cancelled" && orderStatus !== "dead" && !scheduledEarly ? (
           <MapErrorBoundary isDark={isDark}>
             <DeliveryMap
@@ -1229,7 +1230,7 @@ function OrderTrackingScreen() {
   );
 }
 
-export default withProtected(OrderTrackingScreen);
+export default withScreenRefresh(withProtected(OrderTrackingScreen));
 
 const styles = StyleSheet.create({
   nav: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 12 },

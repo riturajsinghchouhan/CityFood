@@ -6,6 +6,7 @@ import { FontScope, Screen, Text } from "../../components/ui";
 import { useAppSettings } from "../../context/AppSettingsContext";
 import { goTo } from "../../navigation/back";
 import { tw } from "../../theme/tokens";
+import { ScreenRefreshControl, withScreenRefresh } from "../../components/shell/ScreenRefresh";
 
 const RED = "#DC2626";
 const DEFAULT_EMAIL = "switcheatsofficial@gmail.com";
@@ -82,7 +83,7 @@ function PublicSupportContent() {
         </View>
       </View>
 
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView refreshControl={<ScreenRefreshControl />} contentContainerStyle={styles.content}>
         <View style={styles.contacts}>
           <ContactCard
             Icon={Mail}
@@ -204,10 +205,12 @@ const styles = StyleSheet.create({
 });
 
 // The web public support page renders in Inter.
-export default function PublicSupportScreen() {
+function PublicSupportScreen() {
   return (
     <FontScope family="inter">
       <PublicSupportContent />
     </FontScope>
   );
 }
+
+export default withScreenRefresh(PublicSupportScreen);

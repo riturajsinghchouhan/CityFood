@@ -16,6 +16,7 @@ import { goTo } from "../../navigation/back";
 import { useTheme } from "../../theme/ThemeContext";
 import { tw } from "../../theme/tokens";
 import { normalizeImageUrl } from "./lib";
+import { ScreenRefreshControl, withScreenRefresh } from "../../components/shell/ScreenRefresh";
 
 const pickRestaurantImage = (r) => {
   const candidates = [
@@ -142,7 +143,7 @@ function EndOfList() {
   );
 }
 
-export default function RestaurantsScreen() {
+function RestaurantsScreen() {
   const { isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const { zoneId } = useAppLocation();
@@ -209,7 +210,7 @@ export default function RestaurantsScreen() {
         colors={isDark ? ["#0a0a0a", "#0a0a0a", "#0a0a0a"] : ["rgba(254,252,232,0.3)", "#ffffff", "rgba(255,247,237,0.2)"]}
         style={StyleSheet.absoluteFill}
       />
-      <FlatList
+      <FlatList refreshControl={<ScreenRefreshControl />}
         data={showSkeleton || !hasRestaurants ? [] : restaurants}
         keyExtractor={(r) => String(r.id)}
         renderItem={({ item }) => <RestaurantRow restaurant={item} />}
@@ -252,3 +253,5 @@ const styles = StyleSheet.create({
   logoRing: { borderWidth: 4, borderRadius: 999 },
   logoCircle: { height: 56, width: 56, borderRadius: 999, borderWidth: 1, padding: 10, overflow: "hidden", boxShadow: "0px 1px 2px rgba(0,0,0,0.05)" },
 });
+
+export default withScreenRefresh(RestaurantsScreen);
