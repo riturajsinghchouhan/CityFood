@@ -54,6 +54,9 @@ const MasterLandingPage = lazy(() => import('./MasterLandingPage'))
 const AdminRouter = lazy(() => import('../modules/Food/components/admin/AdminRouter'))
 const FranchiseLogin = lazy(() => import('../modules/Franchise/FranchiseLogin'))
 const PartnerLandingPage = lazy(() => import('./PartnerLandingPage'))
+const SitePolicyPage = lazy(() => import('./site/SitePolicyPage'))
+const SiteSecurityPage = lazy(() => import('./site/SiteSecurityPage'))
+const SiteSupportPage = lazy(() => import('./site/SiteSupportPage'))
 
 /**
  * HQ uses the panel at /admin, franchise owners the same pages at /franchise.
@@ -115,6 +118,15 @@ const AppRoutes = () => {
       <Route path="/res/landingpage" element={<Suspense fallback={<PageLoader />}><PartnerLandingPage key="restaurant" type="restaurant" /></Suspense>} />
       <Route path="/deli/landingpage" element={<Suspense fallback={<PageLoader />}><PartnerLandingPage key="delivery" type="delivery" /></Suspense>} />
       <Route path="/franchise/*" element={<PanelGate panel="franchise" />} />
+
+      {/* Public website pages linked from the landing page footer (standalone, outside the user app) */}
+      <Route path="/terms-of-service" element={<Suspense fallback={<PageLoader />}><SitePolicyPage key="terms" type="terms" /></Suspense>} />
+      <Route path="/privacy-policy" element={<Suspense fallback={<PageLoader />}><SitePolicyPage key="privacy" type="privacy" /></Suspense>} />
+      <Route path="/refund-policy" element={<Suspense fallback={<PageLoader />}><SitePolicyPage key="refund" type="refund" /></Suspense>} />
+      <Route path="/cancellation-policy" element={<Suspense fallback={<PageLoader />}><SitePolicyPage key="cancellation" type="cancellation" /></Suspense>} />
+      <Route path="/shipping-policy" element={<Suspense fallback={<PageLoader />}><SitePolicyPage key="shipping" type="shipping" /></Suspense>} />
+      <Route path="/security" element={<Suspense fallback={<PageLoader />}><SiteSecurityPage /></Suspense>} />
+      <Route path="/help-support" element={<Suspense fallback={<PageLoader />}><SiteSupportPage /></Suspense>} />
 
       {/* Handle root and other paths via FoodAppWrapper */}
       <Route path="/" element={

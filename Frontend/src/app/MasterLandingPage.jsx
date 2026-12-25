@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from "framer-motion"
 import { useNavigate } from "react-router-dom"
 import api from "@food/api"
 import { Smartphone, ChevronDown, Home, Store, UtensilsCrossed, Bike } from "lucide-react"
+import { SiteLegalNotice, COMPANY_LEGAL_NAME } from "./site/SiteLayout"
 
 export default function MasterLandingPage() {
   const navigate = useNavigate()
@@ -67,9 +68,6 @@ export default function MasterLandingPage() {
     qrCodeText: settings?.qrCodeText || "Scan the QR code to download the app",
     qrCodeImage: settings?.qrCodeImage || "",
 
-    // Legal entity details are fixed (not admin-editable) so the registered owner is always shown correctly
-    companyLegalName: "MAHLA SHAMSHER PADAM LLP",
-    companyLegalType: "a Limited Liability Partnership registered in India",
 
     socialItems: [
       { platform: "LinkedIn", url: settings?.socialLinks?.linkedin || "#" },
@@ -101,11 +99,14 @@ export default function MasterLandingPage() {
     ],
     col4Title: "Learn More",
     col4Items: [
-      { title: "Privacy", url: "/profile/privacy" },
-      { title: "Security", url: "/profile/terms" },
-      { title: "Terms of Service", url: "/profile/terms" },
-      { title: "Help & Support", url: "/help" },
-      { title: "Report a Fraud", url: "#" }
+      { title: "Privacy Policy", url: "/privacy-policy" },
+      { title: "Terms of Service", url: "/terms-of-service" },
+      { title: "Refund Policy", url: "/refund-policy" },
+      { title: "Cancellation Policy", url: "/cancellation-policy" },
+      { title: "Shipping Policy", url: "/shipping-policy" },
+      { title: "Security", url: "/security" },
+      { title: "Help & Support", url: "/help-support" },
+      { title: "Report a Fraud", url: "/help-support#report-fraud" }
     ]
   }
 
@@ -196,7 +197,7 @@ export default function MasterLandingPage() {
             transition={{ duration: 0.6, delay: 0.05 }}
             className="mb-6 text-[11px] sm:text-sm font-semibold uppercase tracking-[0.2em] text-gray-300 drop-shadow-md"
           >
-            A brand of <span className="text-white font-extrabold">{content.companyLegalName}</span>
+            A brand of <span className="text-white font-extrabold">{COMPANY_LEGAL_NAME}</span>
           </motion.p>
 
           <motion.h2
@@ -976,19 +977,8 @@ export default function MasterLandingPage() {
             </div>
           </div>
 
-          <div className="pt-8 border-t border-gray-800 text-left text-[11px] sm:text-xs text-gray-400 font-normal leading-relaxed space-y-2">
-            <p className="text-gray-200 font-semibold">© {new Date().getFullYear()} CityFood™. All Rights Reserved.</p>
-            <p>
-              CityFood is a brand owned and operated by{" "}
-              <strong className="text-white font-bold">{content.companyLegalName}</strong>, {content.companyLegalType}.
-            </p>
-            <p>All trademarks, logos, brand names and content are the property of their respective owners.</p>
-            <p>
-              By using this website, you agree to our{" "}
-              <button type="button" onClick={() => navigate("/profile/terms")} className="underline underline-offset-2 hover:text-white transition-colors">Terms of Service</button>,{" "}
-              <button type="button" onClick={() => navigate("/profile/privacy")} className="underline underline-offset-2 hover:text-white transition-colors">Privacy Policy</button>,{" "}
-              Cookie Policy and Content Policy.
-            </p>
+          <div className="pt-8 border-t border-gray-800 text-left">
+            <SiteLegalNotice />
           </div>
         </div>
       </footer>
