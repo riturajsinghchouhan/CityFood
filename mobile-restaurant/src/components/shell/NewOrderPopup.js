@@ -7,6 +7,7 @@
 // (as its Cancel does); the order popup itself cannot be dismissed by back, as on web.
 import dayjs from "dayjs";
 import { Calendar, ChevronDown, ChevronUp, FileText, Minus, Plus, Printer } from "lucide-react-native";
+import { Calendar, ChevronDown, ChevronUp, FileText, IndianRupee, Minus, Plus, Printer } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import {
   Alert,
@@ -62,6 +63,10 @@ const C = {
   blue600: "#155dfc",
   blue800: "#193cb8",
   blue900: "#1c398e",
+  emerald50: "#ecfdf5",
+  emerald200: "#a7f3d0",
+  emerald600: "#059669",
+  emerald700: "#047857",
   orange50: "#fff7ed",
   orange600: "#f54900",
   orange700: "#ca3500",
@@ -91,12 +96,62 @@ function getPopupOrderTotal(o) {
   if (Number.isFinite(due) && due > 0) return due;
   const items = Array.isArray(o.items) ? o.items : [];
   const sum = items.reduce((acc, item) => {
+// OrdersMain getPopupOrderEarnings: restaurant's net payout & breakdown (never the customer's total bill).
+function getPopupOrderEarnings(orderLike) {
+  if (!orderLike) {
+    return {
+      itemSubtotal: 0,
+      packagingFee: 0,
+      commission: 0,
+      gstOnItem: 0,
+      gstOnCommission: 0,
+      paymentGatewayFee: 0,
+      tcs: 0,
+      totalDeductions: 0,
+      restaurantNet: 0,
+    };
+  }
+
+  const p = orderLike.pricing || {};
+  const items = Array.isArray(orderLike.items) ? orderLike.items : [];
+  const itemsTotal = items.reduce((sum, item) => {
     const price = Number(item?.price || 0);
     const qty = Number(item?.quantity || 0);
     return acc + (Number.isFinite(price) ? price : 0) * (Number.isFinite(qty) ? qty : 0);
+    const qty = Number(item?.quantity || 1);
+    return sum + (Number.isFinite(price) ? price : 0) * (Number.isFinite(qty) ? qty : 0);
   }, 0);
   return Number.isFinite(sum) ? sum : 0;
+
+  const itemSubtotal = Number(p.subtotal || p.itemsTotal || p.itemSubtotal) || itemsTotal;
+  const packagingFee = Number(p.packagingFee || 0) || 0;
+  const commission = Number(p.restaurantCommission || 0) || 0;
+  const gstOnItem = Number(p.gstOnItem || 0) || 0;
+  const gstOnCommission = Number(p.gstOnCommission || 0) || 0;
+  const paymentGatewayFee = Number(p.paymentGatewayFee || 0) || 0;
+  const tcs = Number(p.tcs || 0) || 0;
+
+  const totalDeductions = commission + gstOnItem + gstOnCommission + paymentGatewayFee + tcs;
+  const calculatedNet = Math.max(0, itemSubtotal + packagingFee - totalDeductions);
+
+  const explicitShare = Number(orderLike.restaurantShare ?? orderLike.payout);
+  const restaurantNet =
+    Number.isFinite(explicitShare) && explicitShare > 0 ? explicitShare : calculatedNet;
+
+  return {
+    itemSubtotal,
+    packagingFee,
+    commission,
+    gstOnItem,
+    gstOnCommission,
+    paymentGatewayFee,
+    tcs,
+    totalDeductions,
+    restaurantNet,
+  };
 }
+
+const formatMoney = (value) => `₹${Number(value || 0).toFixed(2)}`;
 
 const orderKey = (o) => String(o?.orderMongoId || o?._id || o?.orderId || o?.id || "");
 
@@ -226,6 +281,7 @@ function PopupBody({ order, queueLength, onReject }) {
   const countdown = useAcceptCountdown();
   const [prepTime, setPrepTime] = useState(DEFAULT_PREP_TIME);
   const [isDetailsExpanded, setIsDetailsExpanded] = useState(true);
+  const [showPayoutBreakdown, setShowPayoutBreakdown] = useState(false);
   const [accepting, setAccepting] = useState(false);
   const acceptingRef = useRef(false);
   const [progress] = useState(() => new Animated.Value(0));
@@ -274,6 +330,7 @@ function PopupBody({ order, queueLength, onReject }) {
   const rawPay = order?.paymentMethod || order?.payment?.method;
   const payMethod = rawPay != null ? String(rawPay).toLowerCase().trim() : "";
   const isCod = payMethod === "cash" || payMethod === "cod";
+  const earnings = getPopupOrderEarnings(order);
 
   return (
     <>
@@ -369,8 +426,91 @@ function PopupBody({ order, queueLength, onReject }) {
           <View style={styles.rowGap2}>
             <ReceiptIcon color={tw.gray700} />
             <Text style={styles.semibold}>Total bill</Text>
+        <View style={styles.earningSection}>
+          <View style={styles.earningHeader}>
+            <View style={styles.rowGap2}>
+              <View style={styles.earningIconWrap}>
+                <IndianRupee size={16} color={C.emerald600} />
+              </View>
+              <View>
+                <Text style={styles.earningTitle}>Your Earning</Text>
+                <Text style={styles.earningSubtitle}>Net payout for this order</Text>
+              </View>
+            </View>
+            <Text style={styles.earningAmount}>{formatMoney(earnings.restaurantNet)}</Text>
           </View>
           <Text style={styles.total}>₹{getPopupOrderTotal(order)}</Text>
+
+          <View style={styles.earningToggleWrap}>
+            <Pressable
+              onPress={() => {
+                LayoutAnimation.configureNext(LayoutAnimation.create(180, "easeInEaseOut", "opacity"));
+                setShowPayoutBreakdown((v) => !v);
+              }}
+              style={styles.earningToggleBtn}
+            >
+              <Text style={styles.earningToggleText}>
+                Earning details
+                {earnings.totalDeductions > 0
+                  ? ` (Deductions: -${formatMoney(earnings.totalDeductions)})`
+                  : ""}
+              </Text>
+              {showPayoutBreakdown ? (
+                <ChevronUp size={14} color={tw.gray500} />
+              ) : (
+                <ChevronDown size={14} color={tw.gray500} />
+              )}
+            </Pressable>
+
+            {showPayoutBreakdown ? (
+              <View style={styles.breakdownBox}>
+                <View style={styles.breakdownRow}>
+                  <Text style={styles.breakdownLabel}>Food Subtotal</Text>
+                  <Text style={styles.breakdownValue}>{formatMoney(earnings.itemSubtotal)}</Text>
+                </View>
+                {earnings.packagingFee > 0 ? (
+                  <View style={styles.breakdownRow}>
+                    <Text style={styles.breakdownLabel}>Packaging Fee</Text>
+                    <Text style={styles.breakdownValue}>{formatMoney(earnings.packagingFee)}</Text>
+                  </View>
+                ) : null}
+                {earnings.commission > 0 ? (
+                  <View style={styles.breakdownRow}>
+                    <Text style={styles.breakdownDeductionLabel}>Platform Commission</Text>
+                    <Text style={styles.breakdownDeductionValue}>-{formatMoney(earnings.commission)}</Text>
+                  </View>
+                ) : null}
+                {earnings.gstOnItem > 0 ? (
+                  <View style={styles.breakdownRow}>
+                    <Text style={styles.breakdownDeductionLabel}>GST on Item</Text>
+                    <Text style={styles.breakdownDeductionValue}>-{formatMoney(earnings.gstOnItem)}</Text>
+                  </View>
+                ) : null}
+                {earnings.gstOnCommission > 0 ? (
+                  <View style={styles.breakdownRow}>
+                    <Text style={styles.breakdownDeductionLabel}>GST on Commission</Text>
+                    <Text style={styles.breakdownDeductionValue}>-{formatMoney(earnings.gstOnCommission)}</Text>
+                  </View>
+                ) : null}
+                {earnings.paymentGatewayFee > 0 ? (
+                  <View style={styles.breakdownRow}>
+                    <Text style={styles.breakdownDeductionLabel}>Payment Gateway Fee</Text>
+                    <Text style={styles.breakdownDeductionValue}>-{formatMoney(earnings.paymentGatewayFee)}</Text>
+                  </View>
+                ) : null}
+                {earnings.tcs > 0 ? (
+                  <View style={styles.breakdownRow}>
+                    <Text style={styles.breakdownDeductionLabel}>TCS</Text>
+                    <Text style={styles.breakdownDeductionValue}>-{formatMoney(earnings.tcs)}</Text>
+                  </View>
+                ) : null}
+                <View style={styles.breakdownNetRow}>
+                  <Text style={styles.breakdownNetText}>Net Payout</Text>
+                  <Text style={styles.breakdownNetText}>{formatMoney(earnings.restaurantNet)}</Text>
+                </View>
+              </View>
+            ) : null}
+          </View>
         </View>
 
         <View style={styles.payRow}>
@@ -664,16 +804,73 @@ const styles = StyleSheet.create({
   cutlery: { marginBottom: 8, flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 10, padding: 8 },
   cutleryText: { fontSize: 14, fontWeight: "500" },
   totalRow: {
+  earningSection: {
     marginBottom: 8,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingVertical: 6,
+    paddingVertical: 8,
     borderTopWidth: 1,
     borderBottomWidth: 1,
     borderColor: tw.gray200,
   },
+  earningHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingVertical: 6,
+  },
+  earningIconWrap: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: C.emerald50,
+    borderWidth: 1,
+    borderColor: C.emerald200,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  earningTitle: { fontSize: 14, fontWeight: "700", color: tw.gray900 },
+  earningSubtitle: { fontSize: 10, fontWeight: "500", color: tw.gray500 },
+  earningAmount: { fontSize: 18, fontWeight: "800", color: C.emerald700 },
+  earningToggleWrap: {
+    marginTop: 8,
+    paddingTop: 6,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: tw.gray200,
+    borderStyle: "dashed",
+    borderTopColor: tw.gray200,
+  },
   total: { fontSize: 16, fontWeight: "700", color: tw.gray900 },
+  earningToggleBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingVertical: 2,
+  },
+  earningToggleText: { fontSize: 12, fontWeight: "500", color: tw.gray500 },
+  breakdownBox: {
+    marginTop: 6,
+    padding: 10,
+    borderRadius: 10,
+    backgroundColor: tw.gray50,
+    borderWidth: 1,
+    borderColor: tw.gray100,
+    gap: 6,
+  },
+  breakdownRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  breakdownLabel: { fontSize: 12, color: tw.gray600 },
+  breakdownValue: { fontSize: 12, fontWeight: "500", color: tw.gray900 },
+  breakdownDeductionLabel: { fontSize: 12, color: C.red600 },
+  breakdownDeductionValue: { fontSize: 12, fontWeight: "500", color: C.red600 },
+  breakdownNetRow: {
+    marginTop: 2,
+    paddingTop: 6,
+    borderTopWidth: 1,
+    borderTopColor: tw.gray200,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  breakdownNetText: { fontSize: 12, fontWeight: "700", color: C.emerald700 },
   payRow: { marginBottom: 8, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 4 },
   mediumLabel: { fontSize: 14, fontWeight: "500", color: tw.gray700 },
   payValue: { fontSize: 14, fontWeight: "600" },
