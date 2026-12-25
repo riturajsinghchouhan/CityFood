@@ -67,8 +67,9 @@ export default function MasterLandingPage() {
     qrCodeText: settings?.qrCodeText || "Scan the QR code to download the app",
     qrCodeImage: settings?.qrCodeImage || "",
 
-    footerCopyright: settings?.footerCopyright || settings?.copyrightText || "2008-2026 © CityFood™ Ltd. All rights reserved.",
-    footerDisclaimer: settings?.footerDisclaimer || "By continuing past this page, you agree to our Terms of Service, Cookie Policy, Privacy Policy and Content Policies. All trademarks are properties of their respective owners.",
+    // Legal entity details are fixed (not admin-editable) so the registered owner is always shown correctly
+    companyLegalName: "MAHLA SHAMSHER PADAM LLP",
+    companyLegalType: "a Limited Liability Partnership registered in India",
 
     socialItems: [
       { platform: "LinkedIn", url: settings?.socialLinks?.linkedin || "#" },
@@ -188,6 +189,15 @@ export default function MasterLandingPage() {
             </h1>
             <span className="w-3.5 h-3.5 rounded-full bg-rose-500 self-end mb-3 animate-pulse" />
           </motion.div>
+
+          <motion.p
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.05 }}
+            className="mb-6 text-[11px] sm:text-sm font-semibold uppercase tracking-[0.2em] text-gray-300 drop-shadow-md"
+          >
+            A brand of <span className="text-white font-extrabold">{content.companyLegalName}</span>
+          </motion.p>
 
           <motion.h2
             initial={{ opacity: 0, y: 10 }}
@@ -966,10 +976,19 @@ export default function MasterLandingPage() {
             </div>
           </div>
 
-          <div className="pt-8 border-t border-gray-800 text-left text-[11px] sm:text-xs text-gray-400 font-normal leading-relaxed">
-            {content.footerDisclaimer}
-            <br />
-            {content.footerCopyright}
+          <div className="pt-8 border-t border-gray-800 text-left text-[11px] sm:text-xs text-gray-400 font-normal leading-relaxed space-y-2">
+            <p className="text-gray-200 font-semibold">© {new Date().getFullYear()} CityFood™. All Rights Reserved.</p>
+            <p>
+              CityFood is a brand owned and operated by{" "}
+              <strong className="text-white font-bold">{content.companyLegalName}</strong>, {content.companyLegalType}.
+            </p>
+            <p>All trademarks, logos, brand names and content are the property of their respective owners.</p>
+            <p>
+              By using this website, you agree to our{" "}
+              <button type="button" onClick={() => navigate("/profile/terms")} className="underline underline-offset-2 hover:text-white transition-colors">Terms of Service</button>,{" "}
+              <button type="button" onClick={() => navigate("/profile/privacy")} className="underline underline-offset-2 hover:text-white transition-colors">Privacy Policy</button>,{" "}
+              Cookie Policy and Content Policy.
+            </p>
           </div>
         </div>
       </footer>
