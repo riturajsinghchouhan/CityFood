@@ -15,6 +15,7 @@ import FilterChipsBar from "../../components/home/FilterChipsBar";
 import FilterSheet from "../../components/home/FilterSheet";
 import GourmetSection from "../../components/home/GourmetSection";
 import HeroBanner from "../../components/home/HeroBanner";
+import HomeFirstLoadSkeleton, { useFirstLoadSkeleton } from "../../components/home/HomeFirstLoadSkeleton";
 import MealsUnderSection from "../../components/home/MealsUnderSection";
 import RecommendedSection from "../../components/home/RecommendedSection";
 import { OutOfRadiusState, RestaurantsHeading } from "../../components/home/RestaurantsSectionHeader";
@@ -92,6 +93,7 @@ function HomeScreen() {
     location,
     loading: zoneLoading,
     zoneId,
+    zoneStatus,
     isOutOfService,
     isOutOfZone,
     isOutOfRadius,
@@ -108,6 +110,15 @@ function HomeScreen() {
   });
   const { menuCategories } = useMenuCategories({ restaurantsData, realCategoriesCount: realCategories.length });
   const displayCategories = realCategories.length > 0 ? realCategories : menuCategories;
+
+  const showFirstLoadSkeleton = useFirstLoadSkeleton(
+    !zoneLoading &&
+      zoneStatus !== "loading" &&
+      !loadingRealCategories &&
+      !landing.loadingLandingConfig &&
+      !loadingBanners &&
+      !loadingRestaurants,
+  );
 
   // ---- Veg mode (the web keeps prevVegMode and only commits after the popups) ----
   const [prevVegMode, setPrevVegMode] = useState(vegMode);
@@ -498,6 +509,7 @@ function HomeScreen() {
       <BookmarkToast visible={showToast} bottom={toastBottom} />
       <StickyCartCard hasBottomNav />
       <OrderTrackingCard hasBottomNav />
+      {showFirstLoadSkeleton ? <HomeFirstLoadSkeleton /> : null}
     </View>
   );
 }

@@ -99,6 +99,7 @@ import RestaurantImageCarousel from "@food/components/user/home/RestaurantImageC
 import QuickSection from "@food/components/user/home/QuickSection";
 import PromoRow from "@food/components/user/home/PromoRow";
 import FestBanner from "@food/components/user/home/FestBanner";
+import HomeFirstLoadSkeleton, { useFirstLoadSkeleton } from "@food/components/user/home/HomeFirstLoadSkeleton";
 import chefMascot from "@food/assets/chef-mascot.png";
 import AdsBannerCarousel from "@food/components/user/home/AdsBannerCarousel";
 import { getRestaurantDisplayName } from "@food/utils/restaurantDisplayName";
@@ -756,6 +757,15 @@ export default function Home() {
   }, [defaultSavedAddress]);
 
   const effectiveLocation = location;
+
+  const showFirstLoadSkeleton = useFirstLoadSkeleton(
+    !effectiveZoneLoading &&
+      effectiveZoneStatus !== "loading" &&
+      !loadingRealCategories &&
+      !loadingLandingConfig &&
+      !loadingBanners &&
+      !loadingRestaurants,
+  );
 
   // Fetch categories (zone-aware) for the homepage category rail.
   useEffect(() => {
@@ -2063,6 +2073,7 @@ export default function Home() {
   return (
 
     <div className="relative min-h-screen bg-white dark:bg-[#0a0a0a] pb-16 md:pb-6 overflow-x-clip">
+      {showFirstLoadSkeleton && <HomeFirstLoadSkeleton />}
 
 
       <div className="transition-all duration-300">
