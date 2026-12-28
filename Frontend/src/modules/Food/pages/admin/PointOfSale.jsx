@@ -284,7 +284,7 @@ export default function PointOfSale() {
     }
   }
 
-  const filteredRestaurants = smartFilter(restaurants, query, (restaurant, has) => {
+  const filteredRestaurants = smartFilter(restaurants, searchQuery, (restaurant, has) => {
     if (!searchQuery.trim()) return true
     const query = searchQuery.toLowerCase()
     return (

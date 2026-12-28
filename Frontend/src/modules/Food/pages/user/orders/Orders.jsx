@@ -421,7 +421,7 @@ export default function Orders() {
       date.getFullYear() === today.getFullYear()
   }
 
-  const filteredOrders = smartFilter(orders, query, (order, has) => {
+  const filteredOrders = smartFilter(orders, searchQuery, (order, has) => {
     // 1. Tab filtering
     const orderIsToday = isToday(order.createdAt)
     const isActiveStatus = ['preparing', 'outForDelivery', 'confirmed'].includes(order.status)

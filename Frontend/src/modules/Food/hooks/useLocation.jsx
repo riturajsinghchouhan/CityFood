@@ -1109,13 +1109,9 @@ export function useLocationEngine() {
               // Strategy 2: Use cached location from localStorage
               if (!fallback) {
                 const storedLocation = readStoredUserLocation()
-                if (stored) {
-                  try {
-                    fallback = JSON.parse(stored)
-                    debugLog("? Using cached location from localStorage")
-                  } catch (parseErr) {
-                    debugWarn("?? Failed to parse stored location:", parseErr)
-                  }
+                if (storedLocation) {
+                  fallback = storedLocation
+                  debugLog("? Using cached location from localStorage")
                 }
               }
 

@@ -146,7 +146,7 @@ function SupportScreen() {
     }
   };
 
-  const filteredOrders = smartFilter(orders, q, (order, has) => {
+  const filteredOrders = smartFilter(orders, orderSearch, (order, has) => {
     const q = orderSearch.trim().toLowerCase();
     if (!q) return true;
     const restaurantName = restaurantNameOf(order).toLowerCase();
@@ -159,7 +159,7 @@ function SupportScreen() {
     return has(restaurantName) || orderId.includes(q) || has(itemsString);
   });
 
-  const filteredRestaurants = smartFilter(restaurants, q, (restaurant, has) => {
+  const filteredRestaurants = smartFilter(restaurants, restaurantSearch, (restaurant, has) => {
     const q = restaurantSearch.trim().toLowerCase();
     if (!q) return true;
     const name = String(restaurant?.restaurantName || restaurant?.name || "").toLowerCase();

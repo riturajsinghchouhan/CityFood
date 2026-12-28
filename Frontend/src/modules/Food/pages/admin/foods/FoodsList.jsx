@@ -551,7 +551,7 @@ export default function FoodsList() {
                   >
                     All Restaurants
                   </button>
-                  {smartFilter(restaurantOptions, q, (r, has) => {
+                  {smartFilter(restaurantOptions, restaurantSearch, (r, has) => {
                       const q = String(restaurantSearch || "").trim().toLowerCase()
                       if (!q) return true
                       return has(String(r.name || ""))
@@ -867,7 +867,7 @@ export default function FoodsList() {
                       autoFocus
                     />
                     <div className="max-h-56 overflow-y-auto">
-                      {smartFilter(categoryOptions, q, (c, has) => {
+                      {smartFilter(categoryOptions, categorySearch, (c, has) => {
                           const q = String(categorySearch || "").trim().toLowerCase()
                           if (!q) return true
                           return has(String(c.name || ""))

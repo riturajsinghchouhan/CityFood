@@ -1,3 +1,4 @@
+import loginBanner from "@food/assets/loginbanner.png"
 import { useState, useEffect, useRef } from "react"
 import { useNavigate } from "react-router-dom"
 import { ArrowLeft, Loader2, Smartphone, AlertCircle, ShieldQuestion } from "lucide-react"

@@ -240,10 +240,9 @@ function RestaurantDetailsContent() {
     if (!menuSections) return [];
     const finalPrice = (item) => getFinalPrice(restaurant, item);
     const filterItems = (items) =>
-      smartFilter(items, q, (item, has) => {
+      smartFilter(items, searchQuery, (item, has) => {
         if (showOnlyUnder250 && finalPrice(item) > 250) return false;
         if (searchQuery.trim()) {
-          const q = searchQuery.toLowerCase().trim();
           if (!has(item.name?.toLowerCase() || "")) return false;
         }
         if (vegMode === true && item.foodType !== "Veg") return false;

@@ -1054,6 +1054,9 @@ export default function Inventory() {
     fetchRestaurantProfile()
   }, [])
 
+  // Bump to fetch the menu again (e.g. after deleting an item)
+  const [menuReloadKey, setMenuReloadKey] = useState(0)
+
   // Fetch menu items from API and convert to inventory format
   useEffect(() => {
     const fetchMenuData = async () => {
@@ -1198,7 +1201,7 @@ export default function Inventory() {
     }
     
     fetchMenuData()
-  }, [recommendedMap])
+  }, [recommendedMap, menuReloadKey])
 
   // Note: Menu items are now displayed from menu API
   // Stock status updates should be managed through the menu API, not inventory API
@@ -2002,13 +2005,13 @@ export default function Inventory() {
       setIsLoading(true);
       await restaurantAPI.deleteFood(foodId);
       toast.success("Food item deleted successfully");
-      await fetchInitialData(); // Refresh the data
+      setMenuReloadKey((key) => key + 1); // Refresh the data
     } catch (err) {
       console.error("Delete Error details:", err?.response?.data || err);
       const serverMessage = err?.response?.data?.error || err?.response?.data?.message;
       if (serverMessage === "Food item not found or unauthorized") {
         toast.success("Item is already deleted. Refreshing list...");
-        await fetchInitialData();
+        setMenuReloadKey((key) => key + 1);
       } else {
         toast.error(serverMessage || err?.message || "Failed to delete item");
       }

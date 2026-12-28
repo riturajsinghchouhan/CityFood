@@ -25,6 +25,9 @@ import { getRestaurantAvailabilityStatus } from "@food/utils/restaurantAvailabil
 import RestaurantImageCarousel, { RestaurantCarouselStateProvider, RestaurantOfferBanner } from "@food/components/user/home/RestaurantImageCarousel"
 import { smartFilter } from "@/shared/utils/fuzzySearch";
 
+const debugWarn = (...args) => {}
+const debugError = (...args) => {}
+
 // Filter options
 const filterOptions = [
   { id: 'under-30-mins', label: 'Under 30 mins' },

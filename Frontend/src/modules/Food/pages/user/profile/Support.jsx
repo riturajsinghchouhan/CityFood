@@ -131,7 +131,7 @@ export default function Support() {
     return `${name}${location ? ` • ${location}` : ""}`
   }
 
-  const filteredOrders = smartFilter(orders, q, (order, has) => {
+  const filteredOrders = smartFilter(orders, orderSearch, (order, has) => {
     const q = orderSearch.trim().toLowerCase()
     if (!q) return true
     const restaurantName = (order?.restaurantId?.restaurantName || order?.restaurantId?.name || order?.restaurantName || order?.restaurant?.restaurantName || "").toLowerCase()
@@ -142,7 +142,7 @@ export default function Support() {
     return has(restaurantName) || orderId.includes(q) || has(itemsString)
   })
 
-  const filteredRestaurants = smartFilter(restaurants, q, (restaurant, has) => {
+  const filteredRestaurants = smartFilter(restaurants, restaurantSearch, (restaurant, has) => {
     const q = restaurantSearch.trim().toLowerCase()
     if (!q) return true
     const name = String(restaurant?.restaurantName || restaurant?.name || "").toLowerCase()

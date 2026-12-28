@@ -8,7 +8,7 @@ export default function Chattings() {
   const [searchQuery, setSearchQuery] = useState("")
   const [selectedConversation, setSelectedConversation] = useState(null)
 
-  const filteredConversations = smartFilter(emptyConversations, query, (conv, has) => {
+  const filteredConversations = smartFilter(emptyConversations, searchQuery, (conv, has) => {
     if (activeTab === "customer" && conv.type !== "customer") return false
     if (activeTab === "restaurant" && conv.type !== "restaurant") return false
     

@@ -1796,7 +1796,7 @@ function RestaurantDetailsContent() {
   const filterMenuItems = (items) => {
     if (!items) return items
 
-    return smartFilter(items, query, (item, has) => {
+    return smartFilter(items, searchQuery, (item, has) => {
       // Under 250 filter (when coming from Under 250 page)
       if (showOnlyUnder250) {
         const finalPrice = getFinalPrice(item);
@@ -1805,7 +1805,6 @@ function RestaurantDetailsContent() {
 
       // Search filter
       if (searchQuery.trim()) {
-        const query = searchQuery.toLowerCase().trim()
         const itemName = item.name?.toLowerCase() || ""
         if (!has(itemName)) return false
       }
@@ -2295,11 +2294,7 @@ function RestaurantDetailsContent() {
               onClick={(e) => {
                 e.preventDefault()
                 e.stopPropagation()
-                if (isRecommendedSection) {
-                  handleSystemShare(item)
-                } else {
-                  handleShareClick(item)
-                }
+                handleShareClick(item)
               }}
               className="p-1.5 border border-gray-300 dark:border-gray-700 rounded-lg text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
             >

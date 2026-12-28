@@ -510,7 +510,7 @@ export default function LandingPageManagement() {
     })
   }
 
-  const filteredRestaurantsForModal = smartFilter(allRestaurants, query, (restaurant, has) => {
+  const filteredRestaurantsForModal = smartFilter(allRestaurants, restaurantSearchQuery, (restaurant, has) => {
     if (!restaurantSearchQuery.trim()) return true
     const query = restaurantSearchQuery.toLowerCase()
     return has(restaurant.name) ||

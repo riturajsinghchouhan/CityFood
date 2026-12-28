@@ -154,7 +154,7 @@ function OrdersScreen() {
 
   const filteredOrders = useMemo(
     () =>
-      smartFilter(orders, query, (order, has) => {
+      smartFilter(orders, searchQuery, (order, has) => {
         const orderIsToday = isToday(order.createdAt);
         const isActiveStatus = ["preparing", "outForDelivery", "confirmed"].includes(order.status);
         if (activeTab === "today") {
