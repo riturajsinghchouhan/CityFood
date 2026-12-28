@@ -20,6 +20,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@food/components/ui/dropdown-menu"
+import { smartFilter } from "@/shared/utils/fuzzySearch";
 const debugLog = (...args) => {}
 const debugWarn = (...args) => {}
 const debugError = (...args) => {}
@@ -130,11 +131,9 @@ export default function SafetyEmergencyReports() {
     }
     
     const query = searchQuery.toLowerCase().trim()
-    return reports.filter(report =>
-      report.userName?.toLowerCase().includes(query) ||
+    return smartFilter(reports, query, (report, has) => has(report.userName) ||
       report.userEmail?.toLowerCase().includes(query) ||
-      report.message?.toLowerCase().includes(query)
-    )
+      has(report.message))
   }, [reports, searchQuery])
 
   const getStatusBadge = (status) => {

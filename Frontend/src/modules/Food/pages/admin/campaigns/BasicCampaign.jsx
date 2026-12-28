@@ -7,6 +7,7 @@ import AddEditBasicCampaignDialog from "@food/components/admin/campaigns/AddEdit
 import DeleteCampaignDialog from "@food/components/admin/campaigns/DeleteCampaignDialog"
 import CampaignFilterPanel from "@food/components/admin/campaigns/CampaignFilterPanel"
 import SettingsDialog from "@food/components/admin/orders/SettingsDialog"
+import { smartFilter } from "@/shared/utils/fuzzySearch";
 
 export default function BasicCampaign() {
   const [searchQuery, setSearchQuery] = useState("")
@@ -36,11 +37,9 @@ export default function BasicCampaign() {
     // Apply search
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase().trim()
-      result = result.filter(campaign =>
-        campaign.title.toLowerCase().includes(query) ||
+      result = smartFilter(result, query, (campaign, has) => has(campaign.title) ||
         campaign.dateStart.toLowerCase().includes(query) ||
-        campaign.dateEnd.toLowerCase().includes(query)
-      )
+        campaign.dateEnd.toLowerCase().includes(query))
     }
 
     // Apply filters

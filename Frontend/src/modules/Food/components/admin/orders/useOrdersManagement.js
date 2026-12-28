@@ -1,6 +1,7 @@
 import { useState, useMemo } from "react"
 import { exportToCSV, exportToExcel, exportToPDF, exportToJSON } from "./ordersExportUtils"
 import { getCachedSettings, loadBusinessSettings } from "@food/utils/businessSettings"
+import { smartFilter } from "@/shared/utils/fuzzySearch";
 const debugError = () => {}
 
 
@@ -132,7 +133,7 @@ export function useOrdersManagement(orders, statusKey, title) {
     // Apply search query
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase().trim()
-      result = result.filter(order => {
+      result = smartFilter(result, query, (order, has) => {
         const safeTotal =
           order.totalAmount ??
           order.total ??
@@ -143,13 +144,9 @@ export function useOrdersManagement(orders, statusKey, title) {
           String(order.orderId || "")
             .toLowerCase()
             .includes(query) ||
-          String(order.customerName || "")
-            .toLowerCase()
-            .includes(query) ||
-          String(order.restaurant || "")
-            .toLowerCase()
-            .includes(query) ||
-          String(order.customerPhone || "").includes(query) ||
+          has(String(order.customerName || "")) ||
+          has(String(order.restaurant || "")) ||
+          has(String(order.customerPhone || "")) ||
           totalStr.includes(query)
         )
       })

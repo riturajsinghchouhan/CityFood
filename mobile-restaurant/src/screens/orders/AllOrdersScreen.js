@@ -19,6 +19,7 @@ import { useRestaurantNotifications } from "../../context/RestaurantNotification
 import { useAppBack } from "../../navigation/back";
 import { useTheme } from "../../theme/ThemeContext";
 import { tw } from "../../theme/tokens";
+import { smartFilter } from "../../utils/fuzzySearch";
 
 const formatMoney = (value) => `₹${Number(value || 0).toFixed(2)}`;
 
@@ -538,9 +539,7 @@ export default function AllOrdersScreen() {
   );
 
   const windowH = Dimensions.get("window").height;
-  const filterOptions = (FILTER_OPTIONS[activeFilterCategory] || []).filter((o) =>
-    o.label.toLowerCase().includes(filterSearch.toLowerCase()),
-  );
+  const filterOptions = smartFilter(FILTER_OPTIONS[activeFilterCategory] || [], filterSearch, (o, has) => has(o.label));
 
   return (
     <View style={styles.page}>

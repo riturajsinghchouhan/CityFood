@@ -25,6 +25,7 @@ import { inputFont } from "../ui/primitives";
 import AppImage from "../ui/AppImage";
 import Text from "../ui/Text";
 import { useVoiceSearch } from "./useVoiceSearch";
+import { smartFilter } from "../../utils/fuzzySearch";
 
 const SEARCH_HISTORY_KEY = "user_recent_searches_v1";
 const GAP = 12;
@@ -149,7 +150,7 @@ export default function SearchOverlay({ isOpen, onClose, searchValue, onSearchCh
   const filteredFoods = useMemo(() => {
     if (searchValue.trim() === "") return allFoods;
     const q = searchValue.toLowerCase();
-    return allFoods.filter((food) => food.name.toLowerCase().includes(q));
+    return smartFilter(allFoods, q, (food, has) => has(food.name));
   }, [searchValue, allFoods]);
 
   const saveRecentSearch = useCallback((term) => {

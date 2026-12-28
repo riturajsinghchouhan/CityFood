@@ -56,6 +56,10 @@ import { adminSidebarMenu, menuForRole, isFranchiseRole } from "@food/utils/admi
 import { getCachedSettings, loadBusinessSettings } from "@food/utils/businessSettings"
 import { adminAPI } from "@food/api"
 import { useHqPaysPartners } from "@food/utils/hqPaysPartners"
+import { createMatcher } from "@/shared/utils/fuzzySearch"
+
+const menuLabels = (items = []) =>
+  items.flatMap((item) => [item.label, ...menuLabels(item.items || item.subItems)])
 const debugLog = (...args) => { }
 const debugWarn = (...args) => { }
 const debugError = (...args) => { }
@@ -389,10 +393,11 @@ export default function AdminSidebar({ isOpen = false, onClose, onCollapseChange
 
     const query = searchQuery.toLowerCase().trim()
     const filtered = []
+    const has = createMatcher(menuLabels(sourceMenu), query)
 
     sourceMenu.forEach((item) => {
       if (item.type === "link") {
-        if (item.label.toLowerCase().includes(query)) {
+        if (has(item.label)) {
           filtered.push(item)
         }
       } else if (item.type === "section") {
@@ -400,13 +405,13 @@ export default function AdminSidebar({ isOpen = false, onClose, onCollapseChange
 
         item.items.forEach((subItem) => {
           if (subItem.type === "link") {
-            if (subItem.label.toLowerCase().includes(query)) {
+            if (has(subItem.label)) {
               filteredItems.push(subItem)
             }
           } else if (subItem.type === "expandable") {
-            const matchesLabel = subItem.label.toLowerCase().includes(query)
+            const matchesLabel = has(subItem.label)
             const matchingSubItems = subItem.subItems?.filter(
-              (si) => si.label.toLowerCase().includes(query)
+              (si) => has(si.label)
             ) || []
 
             if (matchesLabel || matchingSubItems.length > 0) {
@@ -434,6 +439,7 @@ export default function AdminSidebar({ isOpen = false, onClose, onCollapseChange
   useEffect(() => {
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase().trim()
+      const has = createMatcher(menuLabels(adminSidebarMenu), query)
 
       setExpandedSections((prev) => {
         const newExpandedState = { ...prev }
@@ -442,9 +448,9 @@ export default function AdminSidebar({ isOpen = false, onClose, onCollapseChange
           if (item.type === "section") {
             item.items.forEach((subItem) => {
               if (subItem.type === "expandable") {
-                const matchesLabel = subItem.label.toLowerCase().includes(query)
+                const matchesLabel = has(subItem.label)
                 const hasMatchingSubItems = subItem.subItems?.some(
-                  (si) => si.label.toLowerCase().includes(query)
+                  (si) => has(si.label)
                 )
 
                 if (matchesLabel || hasMatchingSubItems) {

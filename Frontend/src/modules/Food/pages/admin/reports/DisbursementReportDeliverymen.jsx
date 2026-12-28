@@ -9,6 +9,7 @@ import { exportReportsToCSV, exportReportsToExcel, exportReportsToPDF, exportRep
 import pendingIcon from "@food/assets/Transaction-report-icons/trx1.png"
 import completedIcon from "@food/assets/Transaction-report-icons/trx3.png"
 import canceledIcon from "@food/assets/Transaction-report-icons/trx5.png"
+import { smartFilter } from "@/shared/utils/fuzzySearch";
 
 export default function DisbursementReportDeliverymen() {
   const [searchQuery, setSearchQuery] = useState("")
@@ -28,10 +29,8 @@ export default function DisbursementReportDeliverymen() {
     
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase().trim()
-      result = result.filter(disbursement =>
-        disbursement.id.toLowerCase().includes(query) ||
-        disbursement.deliveryManName.toLowerCase().includes(query)
-      )
+      result = smartFilter(result, query, (disbursement, has) => disbursement.id.toLowerCase().includes(query) ||
+        has(disbursement.deliveryManName))
     }
 
     if (filters.zone !== "All Zones") {

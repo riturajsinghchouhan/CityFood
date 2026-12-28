@@ -2,6 +2,7 @@ import { useState, useMemo } from "react"
 import { Search, Plus, Eye, Edit, Settings, ArrowUpDown, Check, Columns } from "lucide-react"
 import { emptyWithdrawMethods } from "@food/utils/adminFallbackData"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@food/components/ui/dialog"
+import { smartFilter } from "@/shared/utils/fuzzySearch";
 
 export default function WithdrawMethod() {
   const [searchQuery, setSearchQuery] = useState("")
@@ -22,9 +23,7 @@ export default function WithdrawMethod() {
     }
     
     const query = searchQuery.toLowerCase().trim()
-    return methods.filter(method =>
-      method.paymentMethodName?.toLowerCase().includes(query)
-    )
+    return smartFilter(methods, query, (method, has) => has(method.paymentMethodName))
   }, [methods, searchQuery])
 
   const handleToggleActive = (index) => {

@@ -40,6 +40,7 @@ import {
   getUnder250DiscountPercent,
 } from "./lib";
 import { ScreenRefreshControl, withScreenRefresh } from "../../components/shell/ScreenRefresh";
+import { createMatcher } from "../../utils/fuzzySearch";
 
 const normalizeFilters = (parsed) => ({
   selectedSort: typeof parsed?.selectedSort === "string" ? parsed.selectedSort : null,
@@ -194,15 +195,16 @@ function Under250Screen() {
 
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase().trim();
+      const has = createMatcher(
+        filtered.flatMap((r) => [r.name, ...r.menuItems.flatMap((d) => [d.name, d.description, d.category])]),
+        query,
+      );
       filtered = filtered
         .map((restaurant) => {
-          const matchRestaurant = restaurant.name.toLowerCase().includes(query);
-          const matchingDishes = restaurant.menuItems.filter(
-            (item) =>
-              item.name.toLowerCase().includes(query) ||
-              (item.description && item.description.toLowerCase().includes(query)) ||
-              (item.category && item.category.toLowerCase().includes(query)),
-          );
+          const matchRestaurant = has(restaurant.name);
+          const matchingDishes = restaurant.menuItems.filter((item) => has(item.name) ||
+              (item.description && has(item.description)) ||
+              (item.category && has(item.category)));
           if (matchRestaurant) return restaurant;
           if (matchingDishes.length > 0) return { ...restaurant, menuItems: matchingDishes };
           return null;

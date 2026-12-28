@@ -1,3 +1,4 @@
+import { withSpellCorrection } from '../../../../utils/spellCorrect.js';
 import mongoose from 'mongoose';
 import { z } from 'zod';
 import { FoodPartnerInquiry, INQUIRY_STATUSES, INQUIRY_TYPES, VEHICLE_TYPES } from '../models/partnerInquiry.model.js';
@@ -68,7 +69,7 @@ export async function submitInquiry(body) {
     return created;
 }
 
-export async function listInquiries(query = {}) {
+async function findListInquiries(query = {}) {
     const filter = {};
     if (INQUIRY_TYPES.includes(query.type)) filter.type = query.type;
     if (INQUIRY_STATUSES.includes(query.status)) filter.status = query.status;
@@ -107,3 +108,10 @@ export async function deleteInquiry(id) {
     if (!deleted) throw new NotFoundError('Inquiry not found');
     return { deleted: true };
 }
+
+// Search with spelling correction when nothing matches
+export const listInquiries = withSpellCorrection(findListInquiries, () => [
+    [FoodPartnerInquiry, 'fullName'],
+    [FoodPartnerInquiry, 'city'],
+    [FoodPartnerInquiry, 'restaurantName'],
+]);

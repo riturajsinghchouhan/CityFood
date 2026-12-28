@@ -56,6 +56,7 @@ import {
 } from "./lib";
 import useRestaurantDetails from "./useRestaurantDetails";
 import { ScreenRefreshControl, withScreenRefresh } from "../../components/shell/ScreenRefresh";
+import { smartFilter } from "../../utils/fuzzySearch";
 
 const EMERALD = "#009966";
 const PAGE_SIZE = 20;
@@ -239,11 +240,11 @@ function RestaurantDetailsContent() {
     if (!menuSections) return [];
     const finalPrice = (item) => getFinalPrice(restaurant, item);
     const filterItems = (items) =>
-      items.filter((item) => {
+      smartFilter(items, q, (item, has) => {
         if (showOnlyUnder250 && finalPrice(item) > 250) return false;
         if (searchQuery.trim()) {
           const q = searchQuery.toLowerCase().trim();
-          if (!(item.name?.toLowerCase() || "").includes(q)) return false;
+          if (!has(item.name?.toLowerCase() || "")) return false;
         }
         if (vegMode === true && item.foodType !== "Veg") return false;
         if (filters.vegNonVeg === "veg" && item.foodType !== "Veg") return false;

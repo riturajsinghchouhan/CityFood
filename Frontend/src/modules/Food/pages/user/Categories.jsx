@@ -8,6 +8,7 @@ import OptimizedImage from "@food/components/OptimizedImage";
 import { useAppLocation } from "@food/hooks/useAppLocation"
 import useAppBackNavigation from "@food/hooks/useAppBackNavigation";
 import { API_BASE_URL } from "@food/api/config";
+import { smartFilter } from "@/shared/utils/fuzzySearch";
 
 export default function Categories() {
   const navigate = useNavigate();
@@ -66,9 +67,7 @@ export default function Categories() {
     fetchCategories();
   }, [zoneId, BACKEND_ORIGIN]);
 
-  const filteredCategories = categories.filter((cat) =>
-    (cat.name || "").toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const filteredCategories = smartFilter(categories, searchQuery, (cat, has) => has(cat.name || ""));
 
   return (
     <div className="min-h-screen bg-white dark:bg-[#0a0a0a] pb-10">

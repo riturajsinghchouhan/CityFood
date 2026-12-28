@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { exportReviewsToCSV, exportReviewsToExcel, exportReviewsToPDF, exportReviewsToJSON } from "@food/components/admin/deliveryman/deliverymanExportUtils"
 import { adminAPI } from "@food/api"
 import { toast } from "sonner"
+import { smartFilter } from "@/shared/utils/fuzzySearch";
 
 const debugLog = (...args) => {}
 const debugWarn = (...args) => {}
@@ -35,12 +36,10 @@ export default function RestaurantReviews() {
     }
     
     const query = searchQuery.toLowerCase().trim()
-    return reviews.filter(review =>
-      review.restaurant.toLowerCase().includes(query) ||
-      review.customer.toLowerCase().includes(query) ||
-      review.review.toLowerCase().includes(query) ||
-      (review.orderId && review.orderId.toLowerCase().includes(query))
-    )
+    return smartFilter(reviews, query, (review, has) => has(review.restaurant) ||
+      has(review.customer) ||
+      has(review.review) ||
+      (review.orderId && review.orderId.toLowerCase().includes(query)))
   }, [reviews, searchQuery])
 
   // Reset to first page when search changes

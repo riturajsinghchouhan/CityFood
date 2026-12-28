@@ -1,19 +1,20 @@
 import { useState } from "react"
 import { Search, Info, Settings } from "lucide-react"
 import { emptyConversations } from "@food/utils/adminFallbackData"
+import { smartFilter } from "@/shared/utils/fuzzySearch";
 
 export default function Chattings() {
   const [activeTab, setActiveTab] = useState("customer")
   const [searchQuery, setSearchQuery] = useState("")
   const [selectedConversation, setSelectedConversation] = useState(null)
 
-  const filteredConversations = emptyConversations.filter(conv => {
+  const filteredConversations = smartFilter(emptyConversations, query, (conv, has) => {
     if (activeTab === "customer" && conv.type !== "customer") return false
     if (activeTab === "restaurant" && conv.type !== "restaurant") return false
     
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase().trim()
-      return conv.name.toLowerCase().includes(query) || conv.phone.includes(query)
+      return has(conv.name) || conv.phone.includes(query)
     }
     
     return true

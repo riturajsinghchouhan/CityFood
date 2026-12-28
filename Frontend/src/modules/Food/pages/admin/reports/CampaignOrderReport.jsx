@@ -22,6 +22,7 @@ import { emptyCampaignOrderReports, emptyCampaignOrderStats } from "@food/utils/
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@food/components/ui/dropdown-menu"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@food/components/ui/dialog"
 import { exportReportsToCSV, exportReportsToExcel, exportReportsToPDF, exportReportsToJSON } from "@food/components/admin/reports/reportsExportUtils"
+import { smartFilter } from "@/shared/utils/fuzzySearch";
 
 export default function CampaignOrderReport() {
   const [filters, setFilters] = useState({
@@ -40,11 +41,9 @@ export default function CampaignOrderReport() {
 
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase().trim()
-      result = result.filter(order =>
-        order.orderId.toLowerCase().includes(query) ||
-        order.restaurant.toLowerCase().includes(query) ||
-        order.customerName.toLowerCase().includes(query)
-      )
+      result = smartFilter(result, query, (order, has) => order.orderId.toLowerCase().includes(query) ||
+        has(order.restaurant) ||
+        has(order.customerName))
     }
 
     if (filters.campaign !== "All Campaignes") {
@@ -152,7 +151,7 @@ export default function CampaignOrderReport() {
                 >
                   <option value="All restaurants">All restaurants</option>
                   <option value="Hungry Puppets">Hungry Puppets</option>
-                  <option value="Café Monarch">Café Monarch</option>
+                  <option value="Cafï¿½ Monarch">Cafï¿½ Monarch</option>
                 </select>
                 <ChevronDown className="absolute right-2 bottom-2.5 w-4 h-4 text-slate-500 pointer-events-none" />
               </div>

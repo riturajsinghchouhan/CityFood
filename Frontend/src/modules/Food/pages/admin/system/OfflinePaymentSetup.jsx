@@ -3,6 +3,7 @@ import { Briefcase, Search, Plus, Pencil, Trash2, Settings, Download, ChevronDow
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@food/components/ui/dropdown-menu"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@food/components/ui/dialog"
 import { exportPaymentMethodsToCSV, exportPaymentMethodsToExcel, exportPaymentMethodsToPDF, exportPaymentMethodsToJSON } from "@food/components/admin/payment-methods/paymentMethodsExportUtils"
+import { smartFilter } from "@/shared/utils/fuzzySearch";
 
 const paymentMethods = [
   {
@@ -55,11 +56,9 @@ export default function OfflinePaymentSetup() {
     
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase().trim()
-      filtered = filtered.filter(method =>
-        method.name.toLowerCase().includes(query) ||
-        method.paymentInfo.toLowerCase().includes(query) ||
-        method.requiredInfo.toLowerCase().includes(query)
-      )
+      filtered = smartFilter(filtered, query, (method, has) => has(method.name) ||
+        has(method.paymentInfo) ||
+        has(method.requiredInfo))
     }
     
     return filtered

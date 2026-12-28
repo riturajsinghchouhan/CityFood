@@ -32,6 +32,7 @@ import { CenterSheet } from "../menu/common";
 import { mixHex } from "../menu/palette";
 import { AppImage, ScalePressable, Text, inputFont } from "../ui";
 import { extra } from "./common";
+import { smartFilter } from "../../utils/fuzzySearch";
 
 // Web routes without /food/restaurant ("Share-Feedback" is case-insensitive on web).
 export const EXPLORE_SECTIONS = [
@@ -84,7 +85,7 @@ export const EXPLORE_SECTIONS = [
 export function filterSections(query) {
   if (!query.trim()) return EXPLORE_SECTIONS;
   const q = query.toLowerCase();
-  return EXPLORE_SECTIONS.map((s) => ({ ...s, items: s.items.filter((i) => i.label.toLowerCase().includes(q)) })).filter(
+  return EXPLORE_SECTIONS.map((s) => ({ ...s, items: smartFilter(s.items, q, (i, has) => has(i.label)) })).filter(
     (s) => s.items.length > 0,
   );
 }

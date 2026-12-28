@@ -4,6 +4,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@food/components/ui/dialog"
 import { adminAPI } from "@food/api"
 import { toast } from "sonner"
+import { smartFilter } from "@/shared/utils/fuzzySearch";
 const debugLog = (...args) => {}
 const debugWarn = (...args) => {}
 const debugError = (...args) => {}
@@ -82,10 +83,8 @@ export default function EarningAddon() {
     }
     
     const query = searchQuery.toLowerCase().trim()
-    return earningAddons.filter(addon =>
-      addon.title?.toLowerCase().includes(query) ||
-      addon.description?.toLowerCase().includes(query)
-    )
+    return smartFilter(earningAddons, query, (addon, has) => has(addon.title) ||
+      has(addon.description))
   }, [earningAddons, searchQuery])
 
   const handleOpenDialog = (addon = null) => {

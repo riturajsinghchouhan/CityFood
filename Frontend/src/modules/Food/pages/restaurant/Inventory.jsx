@@ -25,6 +25,7 @@ import RestaurantBentoGrid from "@food/components/restaurant/RestaurantBentoGrid
 import { toast } from "sonner"
 import { getImageValidationError, getUploadErrorMessage } from '@/shared/utils/uploadErrors.js'
 import { downloadFile } from "@/shared/utils/downloadUtils"
+import { createMatcher, smartFilter } from "@/shared/utils/fuzzySearch";
 const debugLog = (...args) => {}
 const debugWarn = (...args) => {}
 const debugError = (...args) => {}
@@ -1651,16 +1652,19 @@ export default function Inventory() {
     const q = searchQuery.trim().toLowerCase()
     if (!q) return statusFilteredCategories
 
+    const has = createMatcher(
+      statusFilteredCategories.flatMap(c => [c.name, c.description, ...(c.items || []).map(i => i.name)]),
+      q
+    )
+
     return statusFilteredCategories
       .map(category => {
         const items = category.items || []
         const matchesCategory =
-          category.name?.toLowerCase().includes(q) ||
-          (category.description || "").toLowerCase().includes(q)
+          has(category.name) ||
+          has(category.description)
 
-        const matchingItems = items.filter(item =>
-          item.name?.toLowerCase().includes(q)
-        )
+        const matchingItems = items.filter(item => has(item.name))
 
         if (!matchesCategory && matchingItems.length === 0) {
           return null
@@ -1681,11 +1685,11 @@ export default function Inventory() {
     const q = searchQuery.trim().toLowerCase()
     if (!q) return byFilter
 
-    return byFilter.filter((addon) => {
+    return smartFilter(byFilter, q, (addon, has) => {
       const status = String(addon?.approvalStatus || "").toLowerCase()
       return (
-        String(addon?.name || "").toLowerCase().includes(q) ||
-        String(addon?.description || "").toLowerCase().includes(q) ||
+        has(String(addon?.name || "")) ||
+        has(String(addon?.description || "")) ||
         status.includes(q)
       )
     })

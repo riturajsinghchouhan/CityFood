@@ -1,3 +1,4 @@
+import { withSpellCorrection } from '../../../../utils/spellCorrect.js';
 import mongoose from 'mongoose';
 import { ValidationError } from '../../../../core/auth/errors.js';
 import { FoodCategory } from '../../admin/models/category.model.js';
@@ -54,7 +55,7 @@ const applyZoneVisibilityFilter = (filterAndList, zoneIdRaw) => {
     });
 };
 
-export async function listRestaurantCategories(restaurantId, query = {}) {
+async function findListRestaurantCategories(restaurantId, query = {}) {
     const context = await getRestaurantContext(restaurantId);
     const limit = Math.min(Math.max(parseInt(query.limit, 10) || 1000, 1), 1000);
     const page = Math.max(parseInt(query.page, 10) || 1, 1);
@@ -160,7 +161,7 @@ export async function listRestaurantCategories(restaurantId, query = {}) {
     return { categories, total, page, limit };
 }
 
-export async function listPublicCategories(query = {}) {
+async function findListPublicCategories(query = {}) {
     const limit = Math.min(Math.max(parseInt(query.limit, 10) || 1000, 1), 1000);
     const page = Math.max(parseInt(query.page, 10) || 1, 1);
     const skip = (page - 1) * limit;
@@ -307,3 +308,10 @@ export async function deleteRestaurantCategory(restaurantId, id) {
     return deleted ? { id } : null;
 }
 
+// Search with spelling correction when nothing matches
+export const listRestaurantCategories = withSpellCorrection(findListRestaurantCategories, () => [
+    [FoodCategory, 'name'],
+], { argIndex: 1 });
+export const listPublicCategories = withSpellCorrection(findListPublicCategories, () => [
+    [FoodCategory, 'name'],
+]);

@@ -1,3 +1,4 @@
+import { withSpellCorrection } from '../../../../utils/spellCorrect.js';
 import mongoose from 'mongoose';
 import { ValidationError } from '../../../../core/auth/errors.js';
 import { FoodItem } from '../../admin/models/food.model.js';
@@ -489,7 +490,7 @@ export async function deleteRestaurantFood(restaurantId, foodId) {
     return true;
 }
 
-export async function listRestaurantFoods(restaurantId, query = {}) {
+async function findListRestaurantFoods(restaurantId, query = {}) {
     const page = Math.max(1, parseInt(query.page) || 1);
     const limit = Math.max(1, Math.min(100, parseInt(query.limit) || 20));
     const skip = (page - 1) * limit;
@@ -632,3 +633,8 @@ export async function listPublicApprovedFoods(query = {}) {
 
     return { foods, total, page, limit };
 }
+
+// Search with spelling correction when nothing matches
+export const listRestaurantFoods = withSpellCorrection(findListRestaurantFoods, (restaurantId) => [
+    [FoodItem, 'name', { restaurantId }],
+], { argIndex: 1 });

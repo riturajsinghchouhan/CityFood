@@ -4,6 +4,7 @@ import { emptyLoyaltyPointTransactions } from "@food/utils/adminFallbackData"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@food/components/ui/dropdown-menu"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@food/components/ui/dialog"
 import { exportLoyaltyPointsToCSV, exportLoyaltyPointsToExcel, exportLoyaltyPointsToPDF, exportLoyaltyPointsToJSON } from "@food/components/admin/loyalty-point/loyaltyPointExportUtils"
+import { smartFilter } from "@/shared/utils/fuzzySearch";
 
 export default function Report() {
   const [searchQuery, setSearchQuery] = useState("")
@@ -31,11 +32,9 @@ export default function Report() {
     
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase().trim()
-      result = result.filter(transaction =>
-        transaction.transactionId.toLowerCase().includes(query) ||
-        transaction.customer.toLowerCase().includes(query) ||
-        transaction.reference.includes(query)
-      )
+      result = smartFilter(result, query, (transaction, has) => transaction.transactionId.toLowerCase().includes(query) ||
+        has(transaction.customer) ||
+        transaction.reference.includes(query))
     }
 
     // Apply date filters

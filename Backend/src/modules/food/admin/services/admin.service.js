@@ -1,3 +1,4 @@
+import { withSpellCorrection } from '../../../../utils/spellCorrect.js';
 import { recordHqPaidWithdrawal, splitOrderEarnings } from '../../franchise/services/franchiseFinance.service.js';
 import { getFranchiseScope } from '../../../../core/franchiseScope/franchiseScope.js';
 import { HQ_SHARE_EXPR, FRANCHISE_GROSS_EXPR } from '../../franchise/services/franchise.service.js';
@@ -126,7 +127,7 @@ const validateOpeningClosingTimes = (openingTime, closingTime) => {
     }
 };
 
-export async function getRestaurantComplaints(query = {}) {
+async function findGetRestaurantComplaints(query = {}) {
     const limit = Math.min(Math.max(parseInt(query.limit, 10) || 50, 1), 500);
     const page = Math.max(parseInt(query.page, 10) || 1, 1);
     const skip = (page - 1) * limit;
@@ -172,7 +173,7 @@ export async function getRestaurantComplaints(query = {}) {
     return { complaints, total, page, limit };
 }
 
-export async function globalSearch(query = '') {
+async function findGlobalSearch(query = '') {
     const term = String(query).trim();
     if (!term) return [];
     const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -999,7 +1000,7 @@ export async function getTransactionReport(query = {}) {
     return { transactions, summary };
 }
 
-export async function getRestaurantReport(query = {}) {
+async function findGetRestaurantReport(query = {}) {
     const parseTimeRange = (timeLabel) => {
         const now = new Date();
         const start = new Date(now);
@@ -1317,7 +1318,7 @@ export async function getTaxReportDetail(restaurantId, query = {}) {
 }
 
 // ----- Customers / Users (admin) -----
-export async function getCustomers(query = {}) {
+async function findGetCustomers(query = {}) {
     const limit = Math.min(Math.max(parseInt(query.limit, 10) || 50, 1), 1000);
     const page = Math.max(parseInt(query.page, 10) || 1, 1);
     const skip = (page - 1) * limit;
@@ -1550,7 +1551,7 @@ export async function updateCustomerCod(id, codEnabled) {
     return updatedDoc.toObject();
 }
 
-export async function getSupportTickets(query = {}) {
+async function findGetSupportTickets(query = {}) {
     const limit = Math.min(Math.max(parseInt(query.limit, 10) || 50, 1), 1000);
     const page = Math.max(parseInt(query.page, 10) || 1, 1);
     const skip = (page - 1) * limit;
@@ -2139,7 +2140,7 @@ export async function upsertReferralSettings(body = {}) {
 }
 
 // ----- Safety / Emergency Reports (admin) -----
-export async function getSafetyEmergencyReports(query = {}) {
+async function findGetSafetyEmergencyReports(query = {}) {
     const limit = Math.min(Math.max(parseInt(query.limit, 10) || 10, 1), 100);
     const page = Math.max(parseInt(query.page, 10) || 1, 1);
     const skip = (page - 1) * limit;
@@ -2202,7 +2203,7 @@ export async function deleteSafetyEmergencyReport(id) {
     return deleted;
 }
 
-export async function getContactMessages(query = {}) {
+async function findGetContactMessages(query = {}) {
     const limit = Math.min(Math.max(parseInt(query.limit, 10) || 10, 1), 100);
     const page = Math.max(parseInt(query.page, 10) || 1, 1);
     const skip = (page - 1) * limit;
@@ -2365,7 +2366,7 @@ export async function upsertDeliveryEmergencyHelp(body = {}) {
     };
 }
 
-export async function getRestaurantReviews(query = {}) {
+async function findGetRestaurantReviews(query = {}) {
     const limit = Math.min(Math.max(parseInt(query.limit, 10) || 50, 1), 1000);
     const page = Math.max(parseInt(query.page, 10) || 1, 1);
     const skip = (page - 1) * limit;
@@ -2840,7 +2841,7 @@ export async function updateRestaurantLocation(id, body = {}) {
 }
 
 // ----- Categories -----
-export async function getCategories(query) {
+async function findGetCategories(query) {
     const limit = Math.min(Math.max(parseInt(query.limit, 10) || 100, 1), 1000);
     const page = Math.max(parseInt(query.page, 10) || 1, 1);
     const skip = (page - 1) * limit;
@@ -3084,7 +3085,7 @@ export async function toggleCategoryStatus(id) {
 }
 
 // ----- Restaurant Add-ons approval (admin) -----
-export async function getRestaurantAddonsAdmin(query = {}) {
+async function findGetRestaurantAddonsAdmin(query = {}) {
     const limit = Math.min(Math.max(parseInt(query.limit, 10) || 50, 1), 200);
     const page = Math.max(parseInt(query.page, 10) || 1, 1);
     const skip = (page - 1) * limit;
@@ -3288,7 +3289,7 @@ export async function rejectRestaurantAddon(addonId, reason) {
 }
 
 // ----- Foods (separate collection) -----
-export async function getFoods(query) {
+async function findGetFoods(query) {
     const limit = Math.min(Math.max(parseInt(query.limit, 10) || 100, 1), 50000);
     const page = Math.max(parseInt(query.page, 10) || 1, 1);
     const skip = (page - 1) * limit;
@@ -3897,7 +3898,7 @@ export async function expireExpiredOffers() {
     );
 }
 // ----- Delivery join requests -----
-export async function getDeliveryJoinRequests(query) {
+async function findGetDeliveryJoinRequests(query) {
     const { status = 'pending', page = 1, limit = 1000, search, zone, vehicleType } = query;
     const filter = {};
     if (status === 'pending') filter.status = 'pending';
@@ -3980,7 +3981,7 @@ export async function getSupportTicketStats() {
     };
 }
 
-export async function getDeliverySupportTickets(query = {}) {
+async function findGetDeliverySupportTickets(query = {}) {
     const { status, priority, search, page = 1, limit = 100 } = query;
     const filter = {};
     if (status && String(status).trim()) filter.status = String(status).trim();
@@ -4102,7 +4103,7 @@ export async function getAvailableDeliveryPartners(query) {
         }))
     };
 }
-export async function getDeliveryPartners(query) {
+async function findGetDeliveryPartners(query) {
     const { page = 1, limit = 1000, search } = query;
     const filter = { status: 'approved' };
     if (search && typeof search === 'string' && search.trim()) {
@@ -4182,7 +4183,7 @@ function generateBonusTransactionId() {
     return `BON-${n}${r}`;
 }
 
-export async function getDeliveryPartnerBonusTransactions(query = {}) {
+async function findGetDeliveryPartnerBonusTransactions(query = {}) {
     const { page = 1, limit = 1000, search } = query;
     const filter = {};
 
@@ -4289,7 +4290,7 @@ export async function addDeliveryPartnerBonus(body, adminUser) {
 }
 
 // ----- Delivery Earnings (admin) -----
-export async function getDeliveryEarnings(query = {}) {
+async function findGetDeliveryEarnings(query = {}) {
     const page = Math.max(parseInt(query.page, 10) || 1, 1);
     const limit = Math.max(1, Math.min(1000, parseInt(query.limit, 10) || 50));
     const skip = (page - 1) * limit;
@@ -4516,7 +4517,7 @@ export async function toggleEarningAddonStatus(id, status) {
 }
 
 // ----- Earning Addon History (admin) -----
-export async function getEarningAddonHistory(query = {}) {
+async function findGetEarningAddonHistory(query = {}) {
     const { page = 1, limit = 1000, search } = query;
     const filter = {};
 
@@ -4800,7 +4801,7 @@ export async function getDeliveryPartnerById(id) {
     };
 }
 
-export async function getDeliverymanReviews(query = {}) {
+async function findGetDeliverymanReviews(query = {}) {
     const limit = Math.min(Math.max(parseInt(query.limit, 10) || 50, 1), 1000);
     const page = Math.max(parseInt(query.page, 10) || 1, 1);
     const skip = (page - 1) * limit;
@@ -5117,7 +5118,7 @@ const normalizeZoneRadius = (value) => {
     return radius >= 0 ? Number(radius.toFixed(2)) : null;
 };
 
-export async function getZones(query) {
+async function findGetZones(query) {
     const limit = Math.min(Math.max(parseInt(query.limit, 10) || 100, 1), 1000);
     const page = Math.max(parseInt(query.page, 10) || 1, 1);
     const skip = (page - 1) * limit;
@@ -5314,7 +5315,7 @@ export async function updateDeliveryWithdrawalStatus(id, { status, adminNote, re
     return FoodDeliveryWithdrawal.findById(id).populate('deliveryPartnerId', 'name phone profilePartnerId').lean();
 }
 
-export async function getDeliveryWallets(query = {}) {
+async function findGetDeliveryWallets(query = {}) {
     const limit = parseInt(query.limit, 10) || 20;
     const page = parseInt(query.page, 10) || 1;
     const skip = (page - 1) * limit;
@@ -5715,7 +5716,7 @@ export async function updateRestaurantZoneRank(restaurantId, rank) {
 }
 
 // ----- Sub Admins -----
-export async function getSubAdmins(query) {
+async function findGetSubAdmins(query) {
     const limit = Math.min(Math.max(parseInt(query.limit, 10) || 100, 1), 1000);
     const page = Math.max(parseInt(query.page, 10) || 1, 1);
     const skip = (page - 1) * limit;
@@ -5796,7 +5797,85 @@ export async function deleteSubAdmin(id) {
     return deleted !== null;
 }
 
-
-
-
-
+// Search with spelling correction when nothing matches
+export const getRestaurantComplaints = withSpellCorrection(findGetRestaurantComplaints, () => [
+    [FoodRestaurant, 'restaurantName'],
+    [FoodUser, 'name'],
+]);
+export const globalSearch = withSpellCorrection(findGlobalSearch, () => [
+    [FoodRestaurant, 'restaurantName'],
+    [FoodUser, 'name'],
+    [FoodDeliveryPartner, 'name'],
+    [FoodItem, 'name'],
+], { key: null });
+export const getRestaurantReport = withSpellCorrection(findGetRestaurantReport, () => [
+    [FoodRestaurant, 'restaurantName'],
+    [FoodRestaurant, 'ownerName'],
+    [FoodRestaurant, 'city'],
+    [FoodRestaurant, 'area'],
+]);
+export const getCustomers = withSpellCorrection(findGetCustomers, () => [
+    [FoodUser, 'name'],
+]);
+export const getSupportTickets = withSpellCorrection(findGetSupportTickets, () => [
+    [FoodSupportTicket, 'issueType'],
+]);
+export const getSafetyEmergencyReports = withSpellCorrection(findGetSafetyEmergencyReports, () => [
+    [FoodSafetyEmergencyReport, 'userName'],
+]);
+export const getContactMessages = withSpellCorrection(findGetContactMessages, () => [
+    [FoodUser, 'name'],
+]);
+export const getRestaurantReviews = withSpellCorrection(findGetRestaurantReviews, () => [
+    [FoodRestaurant, 'restaurantName'],
+    [FoodUser, 'name'],
+]);
+export const getCategories = withSpellCorrection(findGetCategories, () => [
+    [FoodCategory, 'name'],
+]);
+export const getRestaurantAddonsAdmin = withSpellCorrection(findGetRestaurantAddonsAdmin, () => [
+    [FoodRestaurant, 'restaurantName'],
+    [FoodAddon, 'draft.name'],
+]);
+export const getFoods = withSpellCorrection(findGetFoods, () => [
+    [FoodItem, 'name'],
+    [FoodItem, 'categoryName'],
+]);
+export const getDeliveryJoinRequests = withSpellCorrection(findGetDeliveryJoinRequests, () => [
+    [FoodDeliveryPartner, 'name'],
+]);
+export const getDeliverySupportTickets = withSpellCorrection(findGetDeliverySupportTickets, () => [
+    [DeliverySupportTicket, 'subject'],
+]);
+export const getDeliveryPartners = withSpellCorrection(findGetDeliveryPartners, () => [
+    [FoodDeliveryPartner, 'name'],
+    [FoodDeliveryPartner, 'city'],
+    [FoodDeliveryPartner, 'state'],
+]);
+export const getDeliveryPartnerBonusTransactions = withSpellCorrection(findGetDeliveryPartnerBonusTransactions, () => [
+    [FoodDeliveryPartner, 'name'],
+]);
+export const getDeliveryEarnings = withSpellCorrection(findGetDeliveryEarnings, () => [
+    [FoodDeliveryPartner, 'name'],
+]);
+export const getEarningAddonHistory = withSpellCorrection(findGetEarningAddonHistory, () => [
+    [FoodDeliveryPartner, 'name'],
+    [FoodEarningAddon, 'title'],
+]);
+export const getDeliverymanReviews = withSpellCorrection(findGetDeliverymanReviews, () => [
+    [FoodDeliveryPartner, 'name'],
+    [FoodUser, 'name'],
+    [FoodRestaurant, 'restaurantName'],
+]);
+export const getZones = withSpellCorrection(findGetZones, () => [
+    [FoodZone, 'name'],
+    [FoodZone, 'zoneName'],
+    [FoodZone, 'serviceLocation'],
+    [FoodZone, 'country'],
+]);
+export const getDeliveryWallets = withSpellCorrection(findGetDeliveryWallets, () => [
+    [FoodDeliveryPartner, 'name'],
+]);
+export const getSubAdmins = withSpellCorrection(findGetSubAdmins, () => [
+    [FoodAdmin, 'name'],
+]);

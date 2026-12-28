@@ -10,6 +10,7 @@ import { Label } from "@food/components/ui/label"
 import { Badge } from "@food/components/ui/badge"
 import { useProfile } from "@food/context/ProfileContext"
 import { toast } from "sonner"
+import { smartFilter } from "@/shared/utils/fuzzySearch";
 
 const ORANGE = "#7e3866"
 
@@ -64,9 +65,8 @@ export default function SelectAddress() {
     const q = query.trim().toLowerCase()
     const list = Array.isArray(addresses) ? addresses : []
     if (!q) return list.slice(0, 6)
-    return list
-      .map((a) => ({ a, text: `${a.label || ""} ${formatAddressLine(a)}`.trim().toLowerCase() }))
-      .filter((x) => x.text.includes(q))
+    return smartFilter(list
+      .map((a) => ({ a, text: `${a.label || ""} ${formatAddressLine(a)}`.trim().toLowerCase() })), q, (x, has) => has(x.text))
       .slice(0, 8)
       .map((x) => x.a)
   }, [addresses, query])

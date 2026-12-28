@@ -9,6 +9,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@food/components/ui/dialog"
+import { smartFilter } from "@/shared/utils/fuzzySearch";
 const debugLog = (...args) => {}
 const debugWarn = (...args) => {}
 const debugError = (...args) => {}
@@ -70,13 +71,10 @@ export default function DeliveryWithdrawal() {
   const filteredRequests = useMemo(() => {
     if (!searchQuery.trim()) return requests
     const q = searchQuery.toLowerCase().trim()
-    return requests.filter(
-      (r) =>
-        r.deliveryName?.toLowerCase().includes(q) ||
+    return smartFilter(requests, q, (r, has) => has(r.deliveryName) ||
         r.deliveryIdString?.toLowerCase().includes(q) ||
-        r.deliveryPhone?.toLowerCase().includes(q) ||
-        r.amount?.toString().includes(q)
-    )
+        has(r.deliveryPhone) ||
+        r.amount?.toString().includes(q))
   }, [requests, searchQuery])
 
   const getStatusBadge = (status) => {

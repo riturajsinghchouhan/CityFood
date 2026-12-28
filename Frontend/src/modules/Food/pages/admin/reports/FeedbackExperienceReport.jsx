@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { adminAPI } from "@food/api"
 import { toast } from "sonner"
 import { exportReportsToCSV, exportReportsToExcel, exportReportsToPDF, exportReportsToJSON } from "@food/components/admin/reports/reportsExportUtils"
+import { smartFilter } from "@/shared/utils/fuzzySearch";
 const debugLog = (...args) => {}
 const debugWarn = (...args) => {}
 const debugError = (...args) => {}
@@ -75,12 +76,10 @@ export default function FeedbackExperienceReport() {
     
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase().trim()
-      result = result.filter(feedback =>
-        feedback.userName?.toLowerCase().includes(query) ||
+      result = smartFilter(result, query, (feedback, has) => has(feedback.userName) ||
         feedback.userEmail?.toLowerCase().includes(query) ||
-        feedback.userPhone?.includes(query) ||
-        feedback._id?.toString().includes(query)
-      )
+        has(feedback.userPhone) ||
+        feedback._id?.toString().includes(query))
     }
 
     return result

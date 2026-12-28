@@ -4,6 +4,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { adminAPI } from "@food/api"
 import { API_BASE_URL } from "@food/api/config"
 import { toast } from "sonner"
+import { smartFilter } from "@/shared/utils/fuzzySearch";
 const debugLog = (...args) => {}
 const debugWarn = (...args) => {}
 const debugError = (...args) => {}
@@ -44,11 +45,9 @@ export default function DeliveryBoyCommission() {
     }
     
     const query = searchQuery.toLowerCase().trim()
-    return commissions.filter(commission =>
-      commission.name.toLowerCase().includes(query) ||
+    return smartFilter(commissions, query, (commission, has) => has(commission.name) ||
       `0-${commission.minDistance} km`.toLowerCase().includes(query) ||
-      (commission.maxDistance !== null && `${commission.minDistance}-${commission.maxDistance} km`.toLowerCase().includes(query))
-    )
+      (commission.maxDistance !== null && `${commission.minDistance}-${commission.maxDistance} km`.toLowerCase().includes(query)))
   }, [commissions, searchQuery])
 
   const getDistanceSlabLabel = (commission) => {

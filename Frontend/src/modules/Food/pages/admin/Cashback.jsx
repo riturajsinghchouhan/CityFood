@@ -1,6 +1,7 @@
 import { useState, useMemo } from "react"
 import { Search, Download, ChevronDown, Edit, Trash2, Calendar, RefreshCw } from "lucide-react"
 import { emptyCashbacks } from "@food/utils/adminFallbackData"
+import { smartFilter } from "@/shared/utils/fuzzySearch";
 const debugLog = (...args) => {}
 const debugWarn = (...args) => {}
 const debugError = (...args) => {}
@@ -28,7 +29,7 @@ export default function Cashback() {
     { key: "en", label: "English(EN)" },
     { key: "bn", label: "Bengali - বাংলা (BN)" },
     { key: "ar", label: "Arabic - العربية (AR)" },
-    { key: "es", label: "Spanish - espa�ol(ES)" },
+    { key: "es", label: "Spanish - espa�ol(ES)" },
   ]
 
   const filteredCashbacks = useMemo(() => {
@@ -44,9 +45,7 @@ export default function Cashback() {
 
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase().trim()
-      result = result.filter(cb =>
-        cb.name.toLowerCase().includes(query)
-      )
+      result = smartFilter(result, query, (cb, has) => has(cb.name))
     }
 
     return result

@@ -1,3 +1,4 @@
+import { withSpellCorrection } from '../../../../utils/spellCorrect.js';
 import { FoodRestaurant } from '../models/restaurant.model.js';
 import { uploadRestaurantImage, uploadFileBuffer, resolveStoredUploadPath } from '../../../../services/upload.service.js';
 import { ValidationError } from '../../../../core/auth/errors.js';
@@ -1409,7 +1410,7 @@ export const uploadRestaurantMenuImages = async (restaurantId, files = []) => {
     };
 };
 
-export const listApprovedRestaurants = async (query = {}) => {
+const findListApprovedRestaurants = async (query = {}) => {
     console.log("[DEBUG] listApprovedRestaurants received query:", query);
     const limit = parseQueryLimit(query.limit, 100, 1000);
     const page = parseQueryPage(query.page, 1);
@@ -2042,3 +2043,12 @@ export const getRestaurantComplaints = async (restaurantId, query = {}) => {
     return getComplaintsInternal({ ...query, restaurantId });
 };
 
+// Search with spelling correction when nothing matches
+export const listApprovedRestaurants = withSpellCorrection(findListApprovedRestaurants, () => [
+    [FoodRestaurant, 'restaurantName', { status: 'approved' }],
+    [FoodRestaurant, 'cuisines', { status: 'approved' }],
+    [FoodRestaurant, 'area', { status: 'approved' }],
+    [FoodRestaurant, 'city', { status: 'approved' }],
+    [FoodRestaurant, 'location.area', { status: 'approved' }],
+    [FoodRestaurant, 'location.city', { status: 'approved' }],
+]);

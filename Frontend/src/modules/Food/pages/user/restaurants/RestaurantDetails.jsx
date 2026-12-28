@@ -60,6 +60,7 @@ import {
 import fssaiLogo from "@food/assets/fssai.png"
 import { RestaurantDetailSkeleton } from "@food/components/ui/loading-skeletons"
 import MenuScanAnimation from "@food/components/user/MenuScanAnimation"
+import { smartFilter } from "@/shared/utils/fuzzySearch";
 
 const debugLog = (...args) => { }
 const debugWarn = (...args) => { }
@@ -1795,7 +1796,7 @@ function RestaurantDetailsContent() {
   const filterMenuItems = (items) => {
     if (!items) return items
 
-    return items.filter((item) => {
+    return smartFilter(items, query, (item, has) => {
       // Under 250 filter (when coming from Under 250 page)
       if (showOnlyUnder250) {
         const finalPrice = getFinalPrice(item);
@@ -1806,7 +1807,7 @@ function RestaurantDetailsContent() {
       if (searchQuery.trim()) {
         const query = searchQuery.toLowerCase().trim()
         const itemName = item.name?.toLowerCase() || ""
-        if (!itemName.includes(query)) return false
+        if (!has(itemName)) return false
       }
 
       // VegMode filter - when vegMode is ON, show only Veg items

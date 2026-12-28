@@ -9,6 +9,7 @@ import { exportReportsToCSV, exportReportsToExcel, exportReportsToPDF, exportRep
 import pendingIcon from "@food/assets/Transaction-report-icons/trx1.png"
 import completedIcon from "@food/assets/Transaction-report-icons/trx3.png"
 import canceledIcon from "@food/assets/Transaction-report-icons/trx5.png"
+import { smartFilter } from "@/shared/utils/fuzzySearch";
 
 export default function DisbursementReportRestaurants() {
   const [searchQuery, setSearchQuery] = useState("")
@@ -28,10 +29,8 @@ export default function DisbursementReportRestaurants() {
     
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase().trim()
-      result = result.filter(disbursement =>
-        disbursement.id.toLowerCase().includes(query) ||
-        disbursement.restaurantName.toLowerCase().includes(query)
-      )
+      result = smartFilter(result, query, (disbursement, has) => disbursement.id.toLowerCase().includes(query) ||
+        has(disbursement.restaurantName))
     }
 
     if (filters.zone !== "All Zones") {
@@ -189,7 +188,7 @@ export default function DisbursementReportRestaurants() {
                   className="w-full px-4 py-2.5 pr-8 text-sm rounded-lg border border-slate-300 bg-white text-slate-700 appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
                   <option value="All restaurants">All restaurants</option>
-                  <option value="Café Monarch">Café Monarch</option>
+                  <option value="Cafï¿½ Monarch">Cafï¿½ Monarch</option>
                   <option value="Hungry Puppets">Hungry Puppets</option>
                   <option value="Redcliff Cafe">Redcliff Cafe</option>
                 </select>

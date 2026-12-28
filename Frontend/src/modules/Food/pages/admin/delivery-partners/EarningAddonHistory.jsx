@@ -23,6 +23,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@food/components/ui/dialog"
 import { adminAPI } from "@food/api"
 import { toast } from "sonner"
+import { smartFilter } from "@/shared/utils/fuzzySearch";
 const debugLog = (...args) => {}
 const debugWarn = (...args) => {}
 const debugError = (...args) => {}
@@ -130,11 +131,9 @@ export default function EarningAddonHistory() {
     }
     
     const query = searchQuery.toLowerCase().trim()
-    return history.filter(item =>
-      item.deliveryman?.toLowerCase().includes(query) ||
+    return smartFilter(history, query, (item, has) => has(item.deliveryman) ||
       item.deliveryId?.toLowerCase().includes(query) ||
-      item.offerTitle?.toLowerCase().includes(query)
-    )
+      has(item.offerTitle))
   }, [history, searchQuery])
 
   const handleCredit = async () => {

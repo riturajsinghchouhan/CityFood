@@ -11,6 +11,7 @@ import {
 } from "@food/components/ui/dialog"
 import { adminAPI } from "@food/api"
 import { toast } from "sonner"
+import { smartFilter } from "@/shared/utils/fuzzySearch";
 const debugLog = (...args) => {}
 const debugWarn = (...args) => {}
 const debugError = (...args) => {}
@@ -89,14 +90,12 @@ export default function FoodApproval() {
       return foodRequests
     }
     const query = searchQuery.toLowerCase().trim()
-    return foodRequests.filter((request) =>
-      request.itemName?.toLowerCase().includes(query) ||
-      request.category?.toLowerCase().includes(query) ||
-      request.restaurantName?.toLowerCase().includes(query) ||
+    return smartFilter(foodRequests, query, (request, has) => has(request.itemName) ||
+      has(request.category) ||
+      has(request.restaurantName) ||
       request.restaurantId?.toLowerCase().includes(query) ||
       request.approvalStatus?.toLowerCase().includes(query) ||
-      request.entityType?.toLowerCase().includes(query)
-    )
+      has(request.entityType))
   }, [foodRequests, searchQuery])
 
   const totalRequests = filteredRequests.length

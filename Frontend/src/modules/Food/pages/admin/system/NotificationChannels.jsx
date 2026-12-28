@@ -3,6 +3,7 @@ import { Bell, Info, Search, Download, ChevronDown, Settings, FileText, FileSpre
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@food/components/ui/dropdown-menu"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@food/components/ui/dialog"
 import { exportNotificationsToCSV, exportNotificationsToExcel, exportNotificationsToPDF, exportNotificationsToJSON } from "@food/components/admin/notifications/notificationsExportUtils"
+import { smartFilter } from "@/shared/utils/fuzzySearch";
 
 const adminNotifications = [
   {
@@ -330,10 +331,8 @@ export default function NotificationChannels() {
     }
     
     const query = searchQuery.toLowerCase().trim()
-    return notifications.filter(notif =>
-      notif.topic.toLowerCase().includes(query) ||
-      notif.description.toLowerCase().includes(query)
-    )
+    return smartFilter(notifications, query, (notif, has) => has(notif.topic) ||
+      has(notif.description))
   }, [notifications, searchQuery])
 
   // Update notifications when tab changes

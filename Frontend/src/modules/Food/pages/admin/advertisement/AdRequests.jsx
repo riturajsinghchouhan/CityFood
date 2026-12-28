@@ -5,6 +5,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@food/components/ui/dialog"
 import SettingsDialog from "@food/components/admin/orders/SettingsDialog"
 import { exportAdvertisementsToCSV, exportAdvertisementsToExcel, exportAdvertisementsToPDF, exportAdvertisementsToJSON } from "@food/components/admin/advertisements/advertisementsExportUtils"
+import { smartFilter } from "@/shared/utils/fuzzySearch";
 
 export default function AdRequests() {
   const [activeTab, setActiveTab] = useState("new")
@@ -53,11 +54,9 @@ export default function AdRequests() {
     // Filter by search query
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase().trim()
-      result = result.filter(request =>
-        request.adsId?.toLowerCase().includes(query) ||
-        request.restaurantName?.toLowerCase().includes(query) ||
-        request.adsTitle?.toLowerCase().includes(query)
-      )
+      result = smartFilter(result, query, (request, has) => request.adsId?.toLowerCase().includes(query) ||
+        has(request.restaurantName) ||
+        has(request.adsTitle))
     }
     
     // Filter by ads type

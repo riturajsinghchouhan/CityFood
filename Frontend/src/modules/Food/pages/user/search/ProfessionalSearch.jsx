@@ -163,7 +163,8 @@ export default function ProfessionalSearch() {
         const all = res.data.data.restaurants || []
         const parsedResults = {
           restaurants: all.filter(r => r.matchType === 'restaurant' || !r.matchType),
-          dishes: all.filter(r => r.matchType === 'food')
+          dishes: all.filter(r => r.matchType === 'food'),
+          correctedQuery: res.data.data.correctedQuery
         };
         sessionSearchCache.set(cacheKey, parsedResults);
         setResults(parsedResults);
@@ -369,6 +370,12 @@ export default function ProfessionalSearch() {
           <div className="space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-300">
             
             {/* Dish Results Section */}
+            {!loading && results.correctedQuery && (
+              <p className="px-1 mb-3 text-sm text-gray-500 dark:text-gray-400">
+                Showing results for <span className="font-bold text-gray-900 dark:text-white">{results.correctedQuery}</span>
+              </p>
+            )}
+
             {results.dishes.length > 0 && (
               <motion.section initial="hidden" animate="show" variants={{ hidden: { opacity: 0 }, show: { opacity: 1, transition: { staggerChildren: 0.08 } } }}>
                 <div className="flex items-center justify-between mb-5 px-1">

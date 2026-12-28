@@ -2,6 +2,7 @@ import { useState, useMemo } from "react"
 import { UserCog, ChevronDown, ArrowUpDown, Trash2, Search, Download, Edit, Settings, FileText, FileSpreadsheet, Code, Check, Columns } from "lucide-react"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@food/components/ui/dropdown-menu"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@food/components/ui/dialog"
+import { smartFilter } from "@/shared/utils/fuzzySearch";
 const debugLog = (...args) => {}
 const debugWarn = (...args) => {}
 const debugError = (...args) => {}
@@ -74,7 +75,7 @@ export default function EmployeeRole() {
     { key: "en", label: "English(EN)" },
     { key: "bn", label: "Bengali - বাংলা(BN)" },
     { key: "ar", label: "Arabic - العربية(AR)" },
-    { key: "es", label: "Spanish - espa�ol(ES)" },
+    { key: "es", label: "Spanish - espa�ol(ES)" },
   ]
 
   const handlePermissionChange = (permissionId, checked) => {
@@ -116,9 +117,7 @@ export default function EmployeeRole() {
   const filteredRoles = useMemo(() => {
     if (!searchQuery.trim()) return roles
     const query = searchQuery.toLowerCase().trim()
-    return roles.filter(role =>
-      role.roleName.toLowerCase().includes(query)
-    )
+    return smartFilter(roles, query, (role, has) => has(role.roleName))
   }, [roles, searchQuery])
 
   const handleExport = (format) => {

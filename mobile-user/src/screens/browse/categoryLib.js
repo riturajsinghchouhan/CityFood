@@ -1,5 +1,6 @@
 // Pure ports of CategoryPage.jsx's matching, menu and filter helpers.
 import { normalizeImageUrl, slugify } from "./lib";
+import { smartFilter } from "../../utils/fuzzySearch";
 
 const STOP_WORDS = ["of", "the", "and", "in", "with", "a", "an", "to", "for"];
 
@@ -324,12 +325,10 @@ export const applyFiltersAndSorting = (rows, { activeFilters, searchQuery, vegMo
   }
   if (searchQuery.trim()) {
     const q = searchQuery.toLowerCase();
-    keep(
-      (r) =>
-        r.name?.toLowerCase().includes(q) ||
-        r.cuisine?.toLowerCase().includes(q) ||
-        r.featuredDish?.toLowerCase().includes(q) ||
-        r.categoryDishName?.toLowerCase().includes(q),
+    next = smartFilter(
+      next,
+      q,
+      (r, has) => has(r.name) || has(r.cuisine) || has(r.featuredDish) || has(r.categoryDishName),
     );
   }
   if (vegMode && vegModeOption === "pure-veg") keep((r) => r.pureVegRestaurant === true);

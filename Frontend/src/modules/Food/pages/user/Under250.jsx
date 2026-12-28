@@ -20,6 +20,7 @@ import { flattenMenuItems, getMenuFromResponse } from "@food/utils/menuItems"
 import { calculateDistance, formatDistance } from "@food/utils/common"
 import { getRestaurantAvailabilityStatus } from "@food/utils/restaurantAvailability"
 import { readScopedValue, removeScopedValue, writeScopedValue } from "@food/utils/appStorage"
+import { createMatcher } from "@/shared/utils/fuzzySearch";
 const debugLog = (...args) => {}
 const debugWarn = (...args) => {}
 const debugError = (...args) => {}
@@ -457,13 +458,15 @@ export default function Under250() {
     // Apply search filter
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase().trim()
+      const has = createMatcher(
+        filtered.flatMap((r) => [r.name, ...r.menuItems.flatMap((d) => [d.name, d.description, d.category])]),
+        query,
+      );
       filtered = filtered.map(restaurant => {
-        const matchRestaurant = restaurant.name.toLowerCase().includes(query)
-        const matchingDishes = restaurant.menuItems.filter(item => 
-          item.name.toLowerCase().includes(query) ||
-          (item.description && item.description.toLowerCase().includes(query)) ||
-          (item.category && item.category.toLowerCase().includes(query))
-        )
+        const matchRestaurant = has(restaurant.name)
+        const matchingDishes = restaurant.menuItems.filter((item) => has(item.name) ||
+          (item.description && has(item.description)) ||
+          (item.category && has(item.category)))
 
         if (matchRestaurant) {
           return restaurant

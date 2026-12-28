@@ -23,6 +23,7 @@ import { getMenuFromResponse } from "@food/utils/menuItems"
 import { extractImages, normalizeImageUrl } from "@food/utils/common"
 import { getRestaurantAvailabilityStatus } from "@food/utils/restaurantAvailability"
 import RestaurantImageCarousel, { RestaurantCarouselStateProvider, RestaurantOfferBanner } from "@food/components/user/home/RestaurantImageCarousel"
+import { smartFilter } from "@/shared/utils/fuzzySearch";
 
 // Filter options
 const filterOptions = [
@@ -514,12 +515,10 @@ export default function CategoryPage() {
 
     if (deferredSearchQuery.trim()) {
       const query = deferredSearchQuery.toLowerCase()
-      nextRows = nextRows.filter((row) =>
-        row.name?.toLowerCase().includes(query) ||
-        row.cuisine?.toLowerCase().includes(query) ||
-        row.featuredDish?.toLowerCase().includes(query) ||
-        row.categoryDishName?.toLowerCase().includes(query)
-      )
+      nextRows = smartFilter(nextRows, query, (row, has) => has(row.name) ||
+        has(row.cuisine) ||
+        has(row.featuredDish) ||
+        has(row.categoryDishName))
     }
 
     if (vegMode && vegModeOption === "pure-veg") {

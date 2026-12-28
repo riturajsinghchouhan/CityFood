@@ -6,6 +6,7 @@ import { useCart } from "@food/context/CartContext"
 import { toast } from "sonner"
 import { getCompanyNameAsync } from "@food/utils/businessSettings"
 import { isModuleAuthenticated } from "@food/utils/auth"
+import { smartFilter } from "@/shared/utils/fuzzySearch";
 const debugLog = (...args) => {}
 const debugWarn = (...args) => {}
 const debugError = (...args) => {}
@@ -420,7 +421,7 @@ export default function Orders() {
       date.getFullYear() === today.getFullYear()
   }
 
-  const filteredOrders = orders.filter(order => {
+  const filteredOrders = smartFilter(orders, query, (order, has) => {
     // 1. Tab filtering
     const orderIsToday = isToday(order.createdAt)
     const isActiveStatus = ['preparing', 'outForDelivery', 'confirmed'].includes(order.status)
@@ -436,9 +437,9 @@ export default function Orders() {
     // 2. Search filtering
     if (!searchQuery.trim()) return true
     const query = searchQuery.toLowerCase()
-    const restaurantMatch = order.restaurant?.toLowerCase().includes(query)
+    const restaurantMatch = has(order.restaurant)
     const itemsMatch = order.items.some(item =>
-      (item.name || item.foodName || '').toLowerCase().includes(query)
+      has(item.name || item.foodName || '')
     )
 
     return restaurantMatch || itemsMatch

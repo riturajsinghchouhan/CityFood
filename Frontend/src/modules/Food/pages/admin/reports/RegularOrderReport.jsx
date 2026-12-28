@@ -16,6 +16,7 @@ import deliveredIcon from "@food/assets/Dashboard-icons/delivered.svg"
 import canceledIcon from "@food/assets/Dashboard-icons/canceled.svg"
 import paymentFailedIcon from "@food/assets/Dashboard-icons/payment-failed.svg"
 import refundedIcon from "@food/assets/Dashboard-icons/refunded.svg"
+import { smartFilter } from "@/shared/utils/fuzzySearch";
 const debugLog = (...args) => {}
 const debugWarn = (...args) => {}
 const debugError = (...args) => {}
@@ -264,11 +265,9 @@ export default function RegularOrderReport() {
 
     if (!searchQuery.trim()) return result
     const q = searchQuery.toLowerCase().trim()
-    return result.filter((order) =>
-      String(order.orderId || "").toLowerCase().includes(q) ||
-      String(order.restaurant || "").toLowerCase().includes(q) ||
-      String(order.customerName || "").toLowerCase().includes(q)
-    )
+    return smartFilter(result, q, (order, has) => String(order.orderId || "").toLowerCase().includes(q) ||
+      has(String(order.restaurant || "")) ||
+      has(String(order.customerName || "")))
   }, [orders, filters.zone, filters.restaurant, filters.customer, searchQuery])
 
   const handleExport = (format) => {

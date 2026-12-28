@@ -6,6 +6,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@food/components/ui/dialog"
 import SettingsDialog from "@food/components/admin/orders/SettingsDialog"
 import { exportAdvertisementsToCSV, exportAdvertisementsToExcel, exportAdvertisementsToPDF, exportAdvertisementsToJSON } from "@food/components/admin/advertisements/advertisementsExportUtils"
+import { smartFilter } from "@/shared/utils/fuzzySearch";
 
 export default function AdsList() {
   const navigate = useNavigate()
@@ -55,11 +56,9 @@ export default function AdsList() {
 
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase().trim()
-      result = result.filter(ad =>
-        ad.adsId?.toLowerCase().includes(query) ||
-        ad.restaurantName?.toLowerCase().includes(query) ||
-        ad.adsTitle?.toLowerCase().includes(query)
-      )
+      result = smartFilter(result, query, (ad, has) => ad.adsId?.toLowerCase().includes(query) ||
+        has(ad.restaurantName) ||
+        has(ad.adsTitle))
     }
 
     if (filters.status) {

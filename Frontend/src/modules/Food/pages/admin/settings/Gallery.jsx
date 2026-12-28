@@ -2,6 +2,7 @@ import { useState, useRef } from "react"
 import { Folder, Plus, ArrowLeft, HardDrive, Upload, File, Image, X, Search, MoreVertical, Download, Trash2 } from "lucide-react"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@food/components/ui/dialog"
 import { Input } from "@food/components/ui/input"
+import { smartFilter } from "@/shared/utils/fuzzySearch";
 
 export default function Gallery() {
   const [currentPath, setCurrentPath] = useState("")
@@ -59,9 +60,7 @@ export default function Gallery() {
 
   const folders = Object.keys(fileSystem)
 
-  const filteredFolders = folders.filter(folder => 
-    folder.toLowerCase().includes(searchQuery.toLowerCase())
-  )
+  const filteredFolders = smartFilter(folders, searchQuery, (folder, has) => has(folder))
 
   const handleFolderClick = (folderName) => {
     setCurrentPath(folderName)

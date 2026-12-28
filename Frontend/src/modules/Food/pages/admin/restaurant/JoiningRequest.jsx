@@ -5,6 +5,7 @@ import {
 } from "lucide-react"
 import { adminAPI, restaurantAPI } from "@food/api"
 import { getPlaceholderImage } from "@/shared/utils/media.js"
+import { smartFilter } from "@/shared/utils/fuzzySearch";
 const debugLog = (...args) => {}
 const debugWarn = (...args) => {}
 const debugError = (...args) => {}
@@ -100,11 +101,9 @@ export default function JoiningRequest() {
     // Apply search filter
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase().trim()
-      filtered = filtered.filter(request =>
-        request.restaurantName?.toLowerCase().includes(query) ||
-        request.ownerName?.toLowerCase().includes(query) ||
-        request.ownerPhone?.includes(query)
-      )
+      filtered = smartFilter(filtered, query, (request, has) => has(request.restaurantName) ||
+        has(request.ownerName) ||
+        has(request.ownerPhone))
     }
 
     // Apply zone filter

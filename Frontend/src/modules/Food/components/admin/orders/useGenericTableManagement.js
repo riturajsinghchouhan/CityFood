@@ -1,5 +1,6 @@
 import { useState, useMemo } from "react"
 import { exportToExcel, exportToPDF } from "./ordersExportUtils"
+import { smartFilter } from "@/shared/utils/fuzzySearch";
 const debugLog = (...args) => {}
 const debugWarn = (...args) => {}
 const debugError = (...args) => {}
@@ -21,12 +22,10 @@ export function useGenericTableManagement(data, title, searchFields = []) {
     // Apply search query
     if (searchQuery.trim() && searchFields.length > 0) {
       const query = searchQuery.toLowerCase().trim()
-      result = result.filter(item => 
-        searchFields.some(field => {
+      result = smartFilter(result, query, (item, has) => searchFields.some(field => {
           const value = item[field]
-          return value && value.toString().toLowerCase().includes(query)
-        })
-      )
+          return value && has(value.toString())
+        }))
     }
 
     // Apply filters

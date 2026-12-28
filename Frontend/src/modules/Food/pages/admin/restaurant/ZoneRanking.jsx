@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react"
 import { MapPin, Search } from "lucide-react"
 import { adminAPI } from "@food/api"
+import { smartFilter } from "@/shared/utils/fuzzySearch";
 
 export default function ZoneRanking() {
   const [zones, setZones] = useState([])
@@ -91,10 +92,8 @@ export default function ZoneRanking() {
     }
   }
 
-  const filteredRestaurants = restaurants.filter(r => 
-    r.name?.toLowerCase().includes(searchQuery.toLowerCase()) || 
-    r.restaurantName?.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const filteredRestaurants = smartFilter(restaurants, searchQuery, (r, has) => has(r.name) || 
+    has(r.restaurantName));
 
   return (
     <div className="p-2 lg:p-3 bg-slate-50 min-h-screen">

@@ -5,6 +5,7 @@ import { Button } from "@food/components/ui/button"
 import { Input } from "@food/components/ui/input"
 import { restaurantAPI } from "@food/api"
 import { useVoiceSearch } from "@food/hooks/useVoiceSearch"
+import { smartFilter } from "@/shared/utils/fuzzySearch";
 
 const SEARCH_HISTORY_KEY = "user_recent_searches_v1"
 
@@ -116,9 +117,7 @@ export default function SearchOverlay({ isOpen, onClose, searchValue, onSearchCh
     if (searchValue.trim() === "") {
       setFilteredFoods(allFoods)
     } else {
-      const filtered = allFoods.filter((food) =>
-        food.name.toLowerCase().includes(searchValue.toLowerCase())
-      )
+      const filtered = smartFilter(allFoods, searchValue, (food, has) => has(food.name))
       setFilteredFoods(filtered)
     }
   }, [searchValue, allFoods])
