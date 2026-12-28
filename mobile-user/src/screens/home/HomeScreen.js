@@ -297,7 +297,7 @@ function HomeScreen() {
   const phaseRef = useRef(0);
   const categoryOffsetRef = useRef(0);
 
-  const searchMargin = festVideoActive ? 252 : 8;
+  const searchMargin = 8;
   const computePhase = useCallback(
     (scrollY) => {
       const { searchRowY, anchorY } = layoutRef.current;
@@ -306,7 +306,7 @@ function HomeScreen() {
       if (searchRowY + searchMargin - scrollY <= insets.top + SEARCH_STICKY_TOP) return 1;
       return 0;
     },
-    [insets.top, searchMargin],
+    [insets.top],
   );
 
   const scrollYRef = useRef(0);
@@ -379,7 +379,7 @@ function HomeScreen() {
       >
         <HomeHeaderLocationRow location={location} vegMode={vegMode} />
         <View onLayout={onSearchRowLayout} style={phase >= 1 && styles.hidden}>
-          <SearchRow {...searchRowProps} pushSearchDown={festVideoActive} />
+          <SearchRow {...searchRowProps} />
         </View>
         {festVideoActive ? (
           <View style={styles.festSpacer} />
@@ -506,7 +506,7 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   header: { position: "relative" },
   hidden: { opacity: 0 },
-  festSpacer: { height: 12 },
+  festSpacer: { height: 244 }, // room for the fest banner below the search row
   festWrap: { paddingBottom: 16 },
   spacer12: { height: 12 },
   restaurantsTop: { paddingTop: 12 },

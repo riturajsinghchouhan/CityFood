@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { adminAPI } from "@/services/api";
 import { toast } from "sonner";
+import { smartFilter } from "@/shared/utils/fuzzySearch";
 
 const INR = (amount) =>
   `₹${Number(amount || 0).toLocaleString("en-IN", {
@@ -111,33 +112,24 @@ export default function DailySales() {
   const filteredFoodOrders = useMemo(() => {
     if (!searchTerm.trim()) return foodOrders;
     const term = searchTerm.toLowerCase();
-    return foodOrders.filter(
-      (o) =>
-        (o.orderId && o.orderId.toLowerCase().includes(term)) ||
-        (o.storeName && o.storeName.toLowerCase().includes(term)) ||
-        (o.customer?.name && o.customer.name.toLowerCase().includes(term)) ||
-        (o.deliveryPartner?.name && o.deliveryPartner.name.toLowerCase().includes(term))
-    );
+    return smartFilter(foodOrders, term, (o, has) => (o.orderId && o.orderId.toLowerCase().includes(term)) ||
+        (o.storeName && has(o.storeName)) ||
+        (o.customer?.name && has(o.customer.name)) ||
+        (o.deliveryPartner?.name && has(o.deliveryPartner.name)));
   }, [foodOrders, searchTerm]);
 
   const filteredRiders = useMemo(() => {
     if (!searchTerm.trim()) return deliveryBoys;
     const term = searchTerm.toLowerCase();
-    return deliveryBoys.filter(
-      (r) =>
-        (r.name && r.name.toLowerCase().includes(term)) ||
-        (r.phone && r.phone.toLowerCase().includes(term))
-    );
+    return smartFilter(deliveryBoys, term, (r, has) => (r.name && has(r.name)) ||
+        (r.phone && r.phone.toLowerCase().includes(term)));
   }, [deliveryBoys, searchTerm]);
 
   const filteredRestaurants = useMemo(() => {
     if (!searchTerm.trim()) return restaurants;
     const term = searchTerm.toLowerCase();
-    return restaurants.filter(
-      (r) =>
-        (r.restaurantName && r.restaurantName.toLowerCase().includes(term)) ||
-        (r.area && r.area.toLowerCase().includes(term))
-    );
+    return smartFilter(restaurants, term, (r, has) => (r.restaurantName && has(r.restaurantName)) ||
+        (r.area && has(r.area)));
   }, [restaurants, searchTerm]);
 
   const formattedDateHeader = useMemo(() => {

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { BellRing, Loader2, Search, Send, Trash2 } from "lucide-react";
 import { adminAPI } from "@food/api";
+import { smartFilter } from "@/shared/utils/fuzzySearch";
 
 const TARGET_OPTIONS = [
   { value: "ALL", label: "All" },
@@ -128,12 +129,8 @@ export default function NotificationBroadcast() {
   const filteredRecipients = useMemo(() => {
     const keyword = String(search || "").trim().toLowerCase();
     if (!keyword) return allRecipients;
-    return allRecipients.filter((item) =>
-      [item.label, item.subLabel, item.ownerType]
-        .join(" ")
-        .toLowerCase()
-        .includes(keyword)
-    );
+    return smartFilter(allRecipients, keyword, (item, has) => has([item.label, item.subLabel, item.ownerType]
+        .join(" ")));
   }, [allRecipients, search]);
 
   const selectedKeys = useMemo(

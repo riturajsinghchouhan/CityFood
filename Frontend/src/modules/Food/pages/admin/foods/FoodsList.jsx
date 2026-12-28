@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@food/componen
 import { Popover, PopoverContent, PopoverTrigger } from "@food/components/ui/popover"
 import { getFoodDisplayPrice, getFoodVariants } from "@food/utils/foodVariants"
 import { getMediaUrl, PLACEHOLDER_URL, getPlaceholderImage } from "@/shared/utils/media.js"
+import { smartFilter } from "@/shared/utils/fuzzySearch";
 
 const debugLog = (...args) => {}
 const debugWarn = (...args) => {}
@@ -217,12 +218,10 @@ export default function FoodsList() {
     
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase().trim()
-      result = result.filter(food =>
-        food.name.toLowerCase().includes(query) ||
+      result = smartFilter(result, query, (food, has) => has(food.name) ||
         food.id.toString().includes(query) ||
-        food.restaurantName?.toLowerCase().includes(query) ||
-        food.categoryName?.toLowerCase().includes(query)
-      )
+        has(food.restaurantName) ||
+        has(food.categoryName))
     }
 
     if (selectedRestaurant !== "all") {
@@ -552,11 +551,10 @@ export default function FoodsList() {
                   >
                     All Restaurants
                   </button>
-                  {restaurantOptions
-                    .filter((r) => {
+                  {smartFilter(restaurantOptions, restaurantSearch, (r, has) => {
                       const q = String(restaurantSearch || "").trim().toLowerCase()
                       if (!q) return true
-                      return String(r.name || "").toLowerCase().includes(q)
+                      return has(String(r.name || ""))
                     })
                     .map((r) => (
                       <button
@@ -573,7 +571,7 @@ export default function FoodsList() {
                         {r.name}
                       </button>
                     ))}
-                  {restaurantOptions.filter(r => String(r.name || "").toLowerCase().includes(String(restaurantSearch || "").trim().toLowerCase())).length === 0 && (
+                  {smartFilter(restaurantOptions, restaurantSearch, (r, has) => has(String(r.name || ""))).length === 0 && (
                     <div className="px-3 py-2 text-sm text-slate-500">No restaurants found</div>
                   )}
                 </div>
@@ -869,11 +867,10 @@ export default function FoodsList() {
                       autoFocus
                     />
                     <div className="max-h-56 overflow-y-auto">
-                      {categoryOptions
-                        .filter((c) => {
+                      {smartFilter(categoryOptions, categorySearch, (c, has) => {
                           const q = String(categorySearch || "").trim().toLowerCase()
                           if (!q) return true
-                          return String(c.name || "").toLowerCase().includes(q)
+                          return has(String(c.name || ""))
                         })
                         .map((c) => (
                           <button

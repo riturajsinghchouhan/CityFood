@@ -1,6 +1,7 @@
 import { useState, useMemo } from "react"
 import { Search, Wallet, Info, Calendar, Edit, Trash2 } from "lucide-react"
 import { emptyWalletBonuses } from "@food/utils/adminFallbackData"
+import { smartFilter } from "@/shared/utils/fuzzySearch";
 const debugLog = (...args) => {}
 const debugWarn = (...args) => {}
 const debugError = (...args) => {}
@@ -26,7 +27,7 @@ export default function Bonus() {
     { key: "en", label: "English(EN)" },
     { key: "bn", label: "Bengali - বাংলা(BN)" },
     { key: "ar", label: "Arabic - العربية (AR)" },
-    { key: "es", label: "Spanish - espa�ol(ES)" },
+    { key: "es", label: "Spanish - espa�ol(ES)" },
   ]
 
   const filteredBonuses = useMemo(() => {
@@ -35,9 +36,7 @@ export default function Bonus() {
     }
     
     const query = searchQuery.toLowerCase().trim()
-    return bonuses.filter(bonus =>
-      bonus.bonusTitle.toLowerCase().includes(query)
-    )
+    return smartFilter(bonuses, query, (bonus, has) => has(bonus.bonusTitle))
   }, [bonuses, searchQuery])
 
   const handleInputChange = (field, value) => {

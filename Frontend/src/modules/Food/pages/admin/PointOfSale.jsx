@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Search, TrendingUp, TrendingDown, DollarSign, ShoppingCart, XCircle, Star, Calendar, BarChart3, Users, Award, Package } from 'lucide-react'
 import { adminAPI } from '@food/api'
+import { smartFilter } from "@/shared/utils/fuzzySearch";
 const debugLog = (...args) => {}
 const debugWarn = (...args) => {}
 const debugError = (...args) => {}
@@ -283,11 +284,11 @@ export default function PointOfSale() {
     }
   }
 
-  const filteredRestaurants = restaurants.filter(restaurant => {
+  const filteredRestaurants = smartFilter(restaurants, searchQuery, (restaurant, has) => {
     if (!searchQuery.trim()) return true
     const query = searchQuery.toLowerCase()
     return (
-      restaurant.name?.toLowerCase().includes(query) ||
+      has(restaurant.name) ||
       restaurant.restaurantId?.toLowerCase().includes(query) ||
       restaurant._id?.toLowerCase().includes(query)
     )

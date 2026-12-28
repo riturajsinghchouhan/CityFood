@@ -526,9 +526,9 @@ export default function Profile() {
 
   return (
     <AnimatedPage className="min-h-screen bg-[#f5f5f5] dark:bg-[#0a0a0a]">
-      <div className="max-w-md md:max-w-2xl lg:max-w-4xl xl:max-w-5xl mx-auto px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12 py-4 sm:py-6 md:py-8 lg:py-10 pb-20 sm:pb-24">
+      <div className="max-w-md md:max-w-2xl lg:max-w-[1140px] mx-auto px-4 sm:px-6 md:px-8 lg:px-6 py-4 sm:py-6 md:py-8 pb-20 sm:pb-24 lg:grid lg:grid-cols-[320px_minmax(0,1fr)] lg:gap-x-6 lg:items-start lg:content-start lg:[&>*:nth-child(n+3)]:col-start-2">
         {/* Header: Back Arrow */}
-        <div className="flex items-center mb-4">
+        <div className="flex items-center mb-4 lg:col-span-2">
           <Link to="/user">
             <Button variant="ghost" size="icon" className="h-8 w-8 p-0">
               <ArrowLeft className="h-5 w-5 text-black dark:text-white" />
@@ -537,7 +537,7 @@ export default function Profile() {
         </div>
 
         {/* Profile Info Card */}
-        <Card className="bg-white dark:bg-[#1a1a1a] rounded-2xl py-0 pt-1 shadow-sm mb-0 border-0 dark:border-gray-800 overflow-hidden">
+        <Card className="bg-white dark:bg-[#1a1a1a] rounded-2xl py-0 pt-1 shadow-sm mb-0 border-0 dark:border-gray-800 overflow-hidden lg:col-start-1 lg:row-start-2 lg:row-span-4 lg:sticky lg:top-24 lg:pb-2">
           <CardContent className="p-4 py-0 pt-2">
             <div className="flex items-start gap-4 mb-4">
               <motion.div

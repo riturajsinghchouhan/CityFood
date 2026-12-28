@@ -14,6 +14,7 @@ import { Loader } from '@googlemaps/js-api-loader'
 import AnimatedPage from "@food/components/user/AnimatedPage"
 import useAppBackNavigation from "@food/hooks/useAppBackNavigation"
 import { clearStoredUserLocation, notifyLocationUpdated, persistDeliveryAddressMode, persistUserLocation, readStoredUserLocation } from "@food/utils/locationPersistence"
+import { smartFilter } from "@/shared/utils/fuzzySearch";
 
 const debugLog = (...args) => { }
 const debugWarn = (...args) => { }
@@ -130,7 +131,7 @@ export default function AddressSelectorPage() {
     const q = String(addressAutocompleteValue || "").trim().toLowerCase()
     if (!q) return []
     const list = Array.isArray(addresses) ? addresses : []
-    return list
+    return smartFilter(list
       .map((addr) => {
         const text = [
           addr?.label,
@@ -144,8 +145,7 @@ export default function AddressSelectorPage() {
           .join(" ")
           .toLowerCase()
         return { addr, text }
-      })
-      .filter((x) => x.text.includes(q))
+      }), q, (x, has) => has(x.text))
       .slice(0, 6)
       .map((x) => x.addr)
   }, [addresses, addressAutocompleteValue])

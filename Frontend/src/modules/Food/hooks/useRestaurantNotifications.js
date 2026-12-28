@@ -625,6 +625,10 @@ export const useRestaurantNotifications = () => {
       return;
     }
     
+    const isProductionBuild = import.meta.env.PROD;
+    const isProductionDeployment =
+      typeof window !== 'undefined' && !['localhost', '127.0.0.1'].includes(window.location.hostname);
+
     // Validate socket URL format
     try {
       const urlTest = new URL(socketUrl); // This will throw if URL is invalid

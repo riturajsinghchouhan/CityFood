@@ -17,6 +17,7 @@ import { store } from "../../storage";
 import { useTheme } from "../../theme/ThemeContext";
 import { shadow } from "../../theme/tokens";
 import { ScreenRefreshControl, withScreenRefresh } from "../../components/shell/ScreenRefresh";
+import { smartFilter } from "../../utils/fuzzySearch";
 
 const FETCH_LIMIT = 100;
 const POLL_MS = 60000;
@@ -153,7 +154,7 @@ function OrdersScreen() {
 
   const filteredOrders = useMemo(
     () =>
-      orders.filter((order) => {
+      smartFilter(orders, searchQuery, (order, has) => {
         const orderIsToday = isToday(order.createdAt);
         const isActiveStatus = ["preparing", "outForDelivery", "confirmed"].includes(order.status);
         if (activeTab === "today") {
@@ -164,8 +165,8 @@ function OrdersScreen() {
         if (!searchQuery.trim()) return true;
         const query = searchQuery.toLowerCase();
         return (
-          order.restaurant?.toLowerCase().includes(query) ||
-          order.items.some((item) => (item.name || item.foodName || "").toLowerCase().includes(query))
+          has(order.restaurant) ||
+          order.items.some((item) => has(item.name || item.foodName || ""))
         );
       }),
     [orders, activeTab, searchQuery],

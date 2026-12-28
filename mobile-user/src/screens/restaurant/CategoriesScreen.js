@@ -14,6 +14,7 @@ import { useTheme } from "../../theme/ThemeContext";
 import { tw } from "../../theme/tokens";
 import { normalizeImageUrl } from "./lib";
 import { ScreenRefreshControl, withScreenRefresh } from "../../components/shell/ScreenRefresh";
+import { smartFilter } from "../../utils/fuzzySearch";
 
 // constants/images.js foodImages (fallbacks when a category has no image).
 const FOOD_IMAGES = [
@@ -104,7 +105,7 @@ function CategoriesScreen() {
     };
   }, [zoneId]);
 
-  const filtered = categories.filter((c) => (c.name || "").toLowerCase().includes(searchQuery.toLowerCase()));
+  const filtered = smartFilter(categories, searchQuery, (c, has) => has(c.name || ""));
   const neutral900 = isDark ? "#ffffff" : "#171717";
 
   const searchBar = (

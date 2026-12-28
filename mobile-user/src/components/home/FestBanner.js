@@ -191,8 +191,6 @@ const styles = StyleSheet.create({
     paddingBottom: 16,
     minHeight: 140,
     overflow: "hidden",
-    borderBottomLeftRadius: 32,
-    borderBottomRightRadius: 32,
   },
   content: { alignItems: "center", gap: 16 },
   missionPill: {

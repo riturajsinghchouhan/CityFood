@@ -39,6 +39,7 @@ import { restaurantAPI, notificationAPI } from "@food/api"
 import { firebaseAuth, ensureFirebaseInitialized } from "@food/firebase"
 import { toast } from "sonner"
 import { registerWebPushForCurrentModule } from "@food/utils/firebaseMessaging"
+import { smartFilter } from "@/shared/utils/fuzzySearch";
 const debugLog = (...args) => {}
 const debugWarn = (...args) => {}
 const debugError = (...args) => {}
@@ -896,9 +897,7 @@ export default function ExploreMore() {
     return allSections
       .map(section => ({
         ...section,
-        items: section.items.filter(item =>
-          item.label.toLowerCase().includes(query)
-        )
+        items: smartFilter(section.items, query, (item, has) => has(item.label))
       }))
       .filter(section => section.items.length > 0)
   }

@@ -2,6 +2,7 @@ import { useState, useMemo } from "react"
 import { Users, ChevronDown, Search, Settings, Edit, Trash2, ArrowUpDown, Download, FileText, FileSpreadsheet, Code, Check, Columns } from "lucide-react"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@food/components/ui/dropdown-menu"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@food/components/ui/dialog"
+import { smartFilter } from "@/shared/utils/fuzzySearch";
 const debugLog = (...args) => {}
 const debugWarn = (...args) => {}
 const debugError = (...args) => {}
@@ -40,10 +41,8 @@ export default function EmployeeList() {
   const filteredEmployees = useMemo(() => {
     if (!searchQuery.trim()) return employees
     const query = searchQuery.toLowerCase().trim()
-    return employees.filter(employee =>
-      employee.name.toLowerCase().includes(query) ||
-      employee.email.toLowerCase().includes(query)
-    )
+    return smartFilter(employees, query, (employee, has) => has(employee.name) ||
+      employee.email.toLowerCase().includes(query))
   }, [employees, searchQuery])
 
   const maskPhone = (phone) => {

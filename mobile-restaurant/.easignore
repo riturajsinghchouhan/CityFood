@@ -43,3 +43,6 @@ yarn-error.*
 # local env (public client values; uploaded to EAS via .easignore)
 
 .reference/
+
+# EAS local signing credentials
+credentials.json

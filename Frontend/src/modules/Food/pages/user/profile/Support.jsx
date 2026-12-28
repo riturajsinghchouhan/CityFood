@@ -8,6 +8,7 @@ import { Card, CardContent } from "@food/components/ui/card"
 import { orderAPI, restaurantAPI, supportAPI, authAPI } from "@food/api"
 import { toast } from "sonner"
 import { ArrowLeft, Building2, HelpCircle, ShoppingBag, ChevronRight } from "lucide-react"
+import { smartFilter } from "@/shared/utils/fuzzySearch";
 
 export default function Support() {
   const [step, setStep] = useState("pick")
@@ -130,7 +131,7 @@ export default function Support() {
     return `${name}${location ? ` • ${location}` : ""}`
   }
 
-  const filteredOrders = orders.filter((order) => {
+  const filteredOrders = smartFilter(orders, orderSearch, (order, has) => {
     const q = orderSearch.trim().toLowerCase()
     if (!q) return true
     const restaurantName = (order?.restaurantId?.restaurantName || order?.restaurantId?.name || order?.restaurantName || order?.restaurant?.restaurantName || "").toLowerCase()
@@ -138,16 +139,16 @@ export default function Support() {
     const items = order?.items || []
     const itemsString = items.map(i => i?.name || i?.foodName).filter(Boolean).join(" ").toLowerCase()
     
-    return restaurantName.includes(q) || orderId.includes(q) || itemsString.includes(q)
+    return has(restaurantName) || orderId.includes(q) || has(itemsString)
   })
 
-  const filteredRestaurants = restaurants.filter((restaurant) => {
+  const filteredRestaurants = smartFilter(restaurants, restaurantSearch, (restaurant, has) => {
     const q = restaurantSearch.trim().toLowerCase()
     if (!q) return true
     const name = String(restaurant?.restaurantName || restaurant?.name || "").toLowerCase()
     const city = String(restaurant?.city || restaurant?.area || "").toLowerCase()
     const id = String(restaurant?._id || restaurant?.id || "").toLowerCase()
-    return name.includes(q) || city.includes(q) || id.includes(q)
+    return has(name) || has(city) || id.includes(q)
   })
 
   const handleOrderSearchChange = (value) => {

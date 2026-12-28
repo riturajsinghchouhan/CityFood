@@ -9,6 +9,7 @@ import { adminAPI } from "@food/api"
 import { API_BASE_URL } from "@food/api/config"
 import { toast } from "sonner"
 import { isFranchiseSession } from "@food/utils/adminSidebarMenu"
+import { smartFilter } from "@/shared/utils/fuzzySearch";
 const debugLog = (...args) => {}
 const debugWarn = (...args) => {}
 const debugError = (...args) => {}
@@ -82,10 +83,8 @@ export default function RestaurantCommission() {
     }
     
     const query = searchQuery.toLowerCase().trim()
-    return combinedList.filter(item =>
-      item.restaurantName?.toLowerCase().includes(query) ||
-      item.restaurantId?.toLowerCase().includes(query)
-    )
+    return smartFilter(combinedList, query, (item, has) => has(item.restaurantName) ||
+      item.restaurantId?.toLowerCase().includes(query))
   }, [combinedList, searchQuery])
 
   const filteredRestaurants = useMemo(() => {
@@ -94,11 +93,9 @@ export default function RestaurantCommission() {
     }
     
     const query = searchQuery.toLowerCase().trim()
-    return approvedRestaurants.filter(restaurant =>
-      restaurant.name?.toLowerCase().includes(query) ||
+    return smartFilter(approvedRestaurants, query, (restaurant, has) => has(restaurant.name) ||
       restaurant.restaurantId?.toLowerCase().includes(query) ||
-      restaurant.ownerName?.toLowerCase().includes(query)
-    )
+      has(restaurant.ownerName))
   }, [approvedRestaurants, searchQuery])
 
   // Fetch data on component mount

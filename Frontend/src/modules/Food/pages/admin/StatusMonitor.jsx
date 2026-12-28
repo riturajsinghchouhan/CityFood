@@ -5,6 +5,7 @@ import { Loader } from '@googlemaps/js-api-loader';
 import { Loader2, MapPin, Clock, Package, CheckCircle2, Navigation, ShoppingBag, Truck } from 'lucide-react';
 import { toast } from 'sonner';
 import { getRestaurantAvailabilityStatus } from '../../utils/restaurantAvailability';
+import { smartFilter } from "@/shared/utils/fuzzySearch";
 
 export default function StatusMonitor() {
   const [activeTab, setActiveTab] = useState(() => {
@@ -63,11 +64,11 @@ export default function StatusMonitor() {
 
     if (searchTerm.trim()) {
       const lowerQuery = searchTerm.toLowerCase();
-      list = list.filter(item => {
+      list = smartFilter(list, lowerQuery, (item, has) => {
         if (activeTab === 'restaurants') {
-          return item.restaurantName?.toLowerCase().includes(lowerQuery) || item.ownerName?.toLowerCase().includes(lowerQuery);
+          return has(item.restaurantName) || has(item.ownerName);
         } else {
-          return item.name?.toLowerCase().includes(lowerQuery) || item.phone?.includes(lowerQuery);
+          return has(item.name) || item.phone?.includes(lowerQuery);
         }
       });
     }

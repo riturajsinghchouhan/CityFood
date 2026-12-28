@@ -14,6 +14,7 @@ import {
   Mic,
   Search,
   Tag,
+  Wallet,
 } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Modal, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
@@ -200,7 +201,7 @@ function NotificationsBell({ vegMode }) {
   );
 }
 
-/** Row 1: location (opens the address selector) and the notifications bell. White text, for the dark hero. */
+/** Row 1: location (opens the address selector), wallet and the notifications bell. White text, for the dark hero. */
 export function HomeHeaderLocationRow({ location, handleLocationClick, vegMode = false, style }) {
   const onLocation = handleLocationClick || (() => router.push("/address-selector"));
   return (
@@ -221,6 +222,11 @@ export function HomeHeaderLocationRow({ location, handleLocationClick, vegMode =
           </View>
         </Pressable>
         <View style={styles.rightActions}>
+          <ScalePressable scaleTo={0.9} onPress={() => router.push("/wallet")} accessibilityLabel="Wallet">
+            <View style={styles.bell}>
+              <Wallet size={16} color="#ffffff" />
+            </View>
+          </ScalePressable>
           <NotificationsBell vegMode={vegMode} />
         </View>
       </View>
@@ -267,7 +273,6 @@ export function HomeHeaderSearchRow({
   vegMode = false,
   handleVegModeChange,
   isCategoryStuck = false,
-  pushSearchDown = false,
   style,
 }) {
   const { colors, isDark } = useTheme();
@@ -282,7 +287,7 @@ export function HomeHeaderSearchRow({
     <View
       style={[
         styles.searchRow,
-        { marginTop: pushSearchDown ? 252 : 8 },
+        { marginTop: 8 },
         isCategoryStuck && { backgroundColor: isDark ? "rgba(10,10,10,0.95)" : "rgba(255,255,255,0.95)" },
         style,
       ]}
@@ -328,7 +333,6 @@ export default function HomeHeader({
   handleVegModeChange,
   isCategoryStuck = false,
   handleVoiceSearchClick,
-  pushSearchDown = false,
 }) {
   return (
     <>
@@ -341,7 +345,6 @@ export default function HomeHeader({
         vegMode={vegMode}
         handleVegModeChange={handleVegModeChange}
         isCategoryStuck={isCategoryStuck}
-        pushSearchDown={pushSearchDown}
       />
     </>
   );

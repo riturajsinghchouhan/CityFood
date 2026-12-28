@@ -8,6 +8,8 @@ import { exportRestaurantsToPDF } from "@food/components/admin/restaurants/resta
 import { getGoogleMapsApiKey } from "@food/utils/googleMapsApiKey"
 import { getMediaUrl } from "@/shared/utils/media.js"
 import { getImageValidationError, getUploadErrorMessage } from '@/shared/utils/uploadErrors.js'
+import { smartFilter } from "@/shared/utils/fuzzySearch";
+import { toast } from "sonner"
 
 // Import icons from Dashboard-icons
 const debugLog = (...args) => {}
@@ -347,11 +349,9 @@ export default function RestaurantsList() {
 
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase().trim()
-      result = result.filter(restaurant =>
-        restaurant.name.toLowerCase().includes(query) ||
-        restaurant.ownerName.toLowerCase().includes(query) ||
-        restaurant.ownerPhone.includes(query)
-      )
+      result = smartFilter(result, query, (restaurant, has) => has(restaurant.name) ||
+        has(restaurant.ownerName) ||
+        has(restaurant.ownerPhone))
     }
 
     if (filters.all !== "All") {

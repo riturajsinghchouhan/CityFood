@@ -1,3 +1,4 @@
+import { withSpellCorrection } from '../../../../utils/spellCorrect.js';
 import mongoose from 'mongoose';
 import { FoodFranchise } from '../models/franchise.model.js';
 import { FoodFranchiseUser } from '../models/franchiseUser.model.js';
@@ -267,7 +268,7 @@ const handleDuplicateKey = (err) => {
 
 // ----- Public service API -----
 
-export async function listFranchises(query = {}) {
+async function findListFranchises(query = {}) {
     const filter = {};
     if (query.status && query.status !== 'all') filter.status = query.status;
     if (query.search) {
@@ -506,7 +507,7 @@ export async function updateFranchiseStatus(id, { status, reason = '' }) {
 
 // ----- Riders registered before zones existed -----
 
-export async function listRidersWithoutZone(query = {}) {
+async function findListRidersWithoutZone(query = {}) {
     const { page, limit, skip } = buildPaginationOptions(query);
     const filter = { $or: [{ zoneId: null }, { zoneId: { $exists: false } }] };
     if (query.search) {
@@ -544,7 +545,7 @@ const getFranchiseZoneId = async (id) => {
     return franchise;
 };
 
-export async function listFranchiseRestaurants(id, query = {}) {
+async function findListFranchiseRestaurants(id, query = {}) {
     const { zoneId } = await getFranchiseZoneId(id);
     const { page, limit, skip } = buildPaginationOptions(query);
     const filter = { zoneId };
@@ -565,7 +566,7 @@ export async function listFranchiseRestaurants(id, query = {}) {
     return buildPaginatedResult({ docs, total, page, limit });
 }
 
-export async function listFranchiseDeliveryPartners(id, query = {}) {
+async function findListFranchiseDeliveryPartners(id, query = {}) {
     const { zoneId } = await getFranchiseZoneId(id);
     const { page, limit, skip } = buildPaginationOptions(query);
     const filter = { zoneId };
@@ -605,3 +606,20 @@ export async function listFranchiseOrders(id, query = {}) {
     ]);
     return buildPaginatedResult({ docs, total, page, limit });
 }
+
+// Search with spelling correction when nothing matches
+export const listFranchises = withSpellCorrection(findListFranchises, () => [
+    [FoodFranchise, 'name'],
+    [FoodFranchise, 'owner.name'],
+]);
+export const listRidersWithoutZone = withSpellCorrection(findListRidersWithoutZone, () => [
+    [FoodDeliveryPartner, 'name'],
+    [FoodDeliveryPartner, 'city'],
+]);
+export const listFranchiseRestaurants = withSpellCorrection(findListFranchiseRestaurants, () => [
+    [FoodRestaurant, 'restaurantName'],
+    [FoodRestaurant, 'ownerName'],
+], { argIndex: 1 });
+export const listFranchiseDeliveryPartners = withSpellCorrection(findListFranchiseDeliveryPartners, () => [
+    [FoodDeliveryPartner, 'name'],
+], { argIndex: 1 });

@@ -4,6 +4,7 @@ import { emptyExpenseReports } from "@food/utils/adminFallbackData"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@food/components/ui/dropdown-menu"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@food/components/ui/dialog"
 import { exportReportsToCSV, exportReportsToExcel, exportReportsToPDF, exportReportsToJSON } from "@food/components/admin/reports/reportsExportUtils"
+import { smartFilter } from "@/shared/utils/fuzzySearch";
 
 export default function ExpenseReport() {
   const [searchQuery, setSearchQuery] = useState("")
@@ -23,11 +24,9 @@ export default function ExpenseReport() {
     
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase().trim()
-      result = result.filter(expense =>
-        expense.orderId.toLowerCase().includes(query) ||
-        expense.expenseType.toLowerCase().includes(query) ||
-        expense.customerName.toLowerCase().includes(query)
-      )
+      result = smartFilter(result, query, (expense, has) => expense.orderId.toLowerCase().includes(query) ||
+        has(expense.expenseType) ||
+        has(expense.customerName))
     }
 
     if (filters.zone !== "All Zones") {

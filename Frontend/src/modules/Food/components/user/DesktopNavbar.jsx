@@ -182,7 +182,7 @@ export default function DesktopNavbar({ showLogo = true, variant = "fixed" }) {
                 }`}
         >
             {/* Single row: Logo - Location - Search - Tabs ... Veg - Icons */}
-            <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="max-w-[1140px] w-full mx-auto px-4 sm:px-6 lg:px-8">
                 <div className="flex items-center h-16 gap-3 xl:gap-5">
                     {/* Logo */}
                     {showLogo && (
@@ -202,6 +202,8 @@ export default function DesktopNavbar({ showLogo = true, variant = "fixed" }) {
                         </Link>
                     )}
 
+                    {/* Location and search share one box */}
+                    <div className="flex items-center flex-1 min-w-0 max-w-xl h-12 rounded-xl bg-white dark:bg-[#1a1a1a] border border-gray-200 dark:border-gray-800 shadow-[0_2px_8px_rgba(28,28,28,0.08)] pl-3 focus-within:ring-2 focus-within:ring-primary">
                     {/* Location Selector */}
                     <Button
                         variant="ghost"
@@ -235,8 +237,8 @@ export default function DesktopNavbar({ showLogo = true, variant = "fixed" }) {
                     </Button>
 
                     {/* Search Bar */}
-                    <div className="relative flex-1 min-w-[120px] max-w-xs xl:max-w-sm">
-                        <div className="relative bg-muted rounded-lg transition-all duration-300 focus-within:ring-2 focus-within:ring-primary focus-within:bg-background border border-transparent focus-within:border-primary/20">
+                    <div className="relative flex-1 min-w-[120px] ml-3 border-l border-gray-200 dark:border-gray-700">
+                        <div className="relative">
                             <div className="flex items-center px-3 py-2">
                                 <Search className="h-4 w-4 text-muted-foreground flex-shrink-0 mr-3" />
                                 <Input
@@ -269,13 +271,15 @@ export default function DesktopNavbar({ showLogo = true, variant = "fixed" }) {
                         </div>
                     </div>
 
-                    {/* Navigation Tabs - right beside the search */}
-                    <div className="flex items-center gap-0.5 xl:gap-1 flex-shrink-0">
+                    </div>
+
+                    {/* Navigation Tabs */}
+                    <div className="flex items-center gap-0.5 xl:gap-1 flex-shrink-0 ml-auto">
                         {navTabs.map((tab) => (
                             <Link
                                 key={tab.key}
                                 to={tab.to}
-                                className={`relative px-2 xl:px-3 py-2 rounded-full text-xs xl:text-sm font-bold tracking-wide uppercase whitespace-nowrap transition-colors ${tab.active
+                                className={`relative px-2 xl:px-3 py-2 text-xs xl:text-sm font-semibold whitespace-nowrap transition-colors ${tab.active
                                     ? "text-primary"
                                     : "text-gray-600 dark:text-gray-400 hover:text-primary"
                                     }`}
@@ -283,7 +287,7 @@ export default function DesktopNavbar({ showLogo = true, variant = "fixed" }) {
                                 {tab.active && (
                                     <motion.span
                                         layoutId="navIndicator"
-                                        className="absolute inset-0 rounded-full bg-primary/10"
+                                        className="absolute left-2 right-2 -bottom-0.5 h-0.5 rounded-full bg-primary"
                                         transition={{ duration: 0.3 }}
                                     />
                                 )}
@@ -293,7 +297,7 @@ export default function DesktopNavbar({ showLogo = true, variant = "fixed" }) {
                     </div>
 
                     {/* Right: Veg Mode, Notifications, Wallet and Cart */}
-                    <div className="flex items-center gap-1 xl:gap-2 flex-shrink-0 ml-auto">
+                    <div className="flex items-center gap-1 xl:gap-2 flex-shrink-0">
                         <div className="flex items-center gap-2 mr-1">
                             <div className="hidden xl:flex flex-col items-end">
                                 <span className="text-[10px] font-bold text-gray-700 dark:text-gray-300 leading-none">VEG</span>

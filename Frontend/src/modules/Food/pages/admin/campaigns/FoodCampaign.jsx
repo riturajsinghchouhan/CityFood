@@ -1,6 +1,7 @@
 import { useState, useMemo } from "react"
 import { Search, Download, ChevronDown, ArrowUpDown, Plus, Edit, Trash2, Megaphone, Settings } from "lucide-react"
 import { emptyFoodCampaigns } from "@food/utils/adminFallbackData"
+import { smartFilter } from "@/shared/utils/fuzzySearch";
 
 export default function FoodCampaign() {
   const [searchQuery, setSearchQuery] = useState("")
@@ -12,9 +13,7 @@ export default function FoodCampaign() {
     }
     
     const query = searchQuery.toLowerCase().trim()
-    return campaigns.filter(campaign =>
-      campaign.title.toLowerCase().includes(query)
-    )
+    return smartFilter(campaigns, query, (campaign, has) => has(campaign.title))
   }, [campaigns, searchQuery])
 
   const handleToggleStatus = (sl) => {

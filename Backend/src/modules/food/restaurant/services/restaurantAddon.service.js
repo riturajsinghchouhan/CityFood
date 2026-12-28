@@ -1,3 +1,4 @@
+import { withSpellCorrection } from '../../../../utils/spellCorrect.js';
 import mongoose from 'mongoose';
 import { ValidationError } from '../../../../core/auth/errors.js';
 import { FoodAddon } from '../models/foodAddon.model.js';
@@ -40,7 +41,7 @@ const normalizeAddonDoc = (doc) => {
     };
 };
 
-export async function listRestaurantAddons(restaurantId, query = {}) {
+async function findListRestaurantAddons(restaurantId, query = {}) {
     if (!restaurantId || !mongoose.Types.ObjectId.isValid(String(restaurantId))) {
         throw new ValidationError('Invalid restaurant id');
     }
@@ -225,5 +226,7 @@ export async function deleteRestaurantAddon(restaurantId, addonId) {
     return updated ? { id: updated._id } : null;
 }
 
-
-
+// Search with spelling correction when nothing matches
+export const listRestaurantAddons = withSpellCorrection(findListRestaurantAddons, (restaurantId) => [
+    [FoodAddon, 'draft.name', { restaurantId }],
+], { argIndex: 1 });

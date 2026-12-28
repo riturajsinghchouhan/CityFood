@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom"
 import Lenis from "lenis"
 import { ArrowLeft, Search, Check } from "lucide-react"
 import { restaurantAPI } from "@food/api"
+import { smartFilter } from "@/shared/utils/fuzzySearch";
 
 const CUISINES_STORAGE_KEY = "restaurant_cuisines"
 
@@ -165,9 +166,7 @@ export default function EditCuisines() {
     }
   }
 
-  const filtered = ALL_CUISINES.filter((name) =>
-    name.toLowerCase().includes(search.toLowerCase())
-  )
+  const filtered = smartFilter(ALL_CUISINES, search, (name, has) => has(name))
 
   const recommendedSet = new Set(DEFAULT_SELECTED)
 

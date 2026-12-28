@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Loader2, Search, Percent, Settings2, Plus, Trash2, X, ChevronRight, Tag } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@food/components/ui/dialog";
 import { Button } from "@food/components/ui/button";
+import { smartFilter } from "@/shared/utils/fuzzySearch";
 
 export default function RestaurantDiscount() {
   const [zones, setZones] = useState([]);
@@ -146,10 +147,8 @@ export default function RestaurantDiscount() {
   const filteredRestaurants = useMemo(() => {
     if (!searchQuery) return restaurants;
     const lowerQuery = searchQuery.toLowerCase();
-    return restaurants.filter(r => 
-      (r.restaurantName || "").toLowerCase().includes(lowerQuery) ||
-      (r.ownerName || "").toLowerCase().includes(lowerQuery)
-    );
+    return smartFilter(restaurants, lowerQuery, (r, has) => has(r.restaurantName || "") ||
+      has(r.ownerName || ""));
   }, [restaurants, searchQuery]);
 
   return (

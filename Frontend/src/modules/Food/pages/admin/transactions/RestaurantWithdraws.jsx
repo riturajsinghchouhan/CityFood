@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { exportTransactionsToExcel, exportTransactionsToPDF } from "@food/components/admin/transactions/transactionsExportUtils"
 import { adminAPI } from "@food/api"
 import { toast } from "sonner"
+import { smartFilter } from "@/shared/utils/fuzzySearch";
 const debugLog = (...args) => {}
 const debugWarn = (...args) => {}
 const debugError = (...args) => {}
@@ -71,11 +72,9 @@ export default function RestaurantWithdraws() {
 
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase().trim()
-      result = result.filter(w =>
-        w.restaurantName?.toLowerCase().includes(query) ||
+      result = smartFilter(result, query, (w, has) => has(w.restaurantName) ||
         w.restaurantIdString?.toLowerCase().includes(query) ||
-        w.amount?.toString().includes(query)
-      )
+        w.amount?.toString().includes(query))
     }
 
     return result

@@ -2191,7 +2191,7 @@ export default function Home() {
           {/* Brand Top Section (Dark) */}
           {/* Decoupled Dark Background - Dynamic height based on actual components to prevent clipping sticky elements while covering properly */}
           <div 
-             className={`absolute top-0 left-0 right-0 overflow-hidden rounded-b-[28px] bg-gradient-to-b from-[#3a142c] to-[#1a0a14] shadow-lg pointer-events-none z-0 transition-all duration-300 [transform:translateZ(0)] [mask-image:-webkit-radial-gradient(white,black)] ${festVideoActive ? "md:relative md:mx-auto md:mt-4 md:w-[calc(100%-2rem)] md:max-w-7xl md:rounded-3xl" : "md:hidden"}`}
+             className={`absolute top-0 left-0 right-0 overflow-hidden bg-gradient-to-b from-[#3a142c] to-[#1a0a14] shadow-lg pointer-events-none z-0 transition-all duration-300 [transform:translateZ(0)] [mask-image:-webkit-radial-gradient(white,black)] ${festVideoActive ? "md:relative md:mx-auto md:mt-4 md:w-[calc(100%-2rem)] md:max-w-[1108px] md:rounded-t-3xl" : "md:hidden"}`}
              style={{ height: festVideoActive ? '360px' : (headerBgHeight > 0 ? `${headerBgHeight}px` : (activeTab === 'food' ? '300px' : '140px')) }}
           >
             {festVideoActive && (
@@ -2234,7 +2234,7 @@ export default function Home() {
           </div>
 
           {/* Unified Scroll Container so Sticky Search Bar works for the whole page */}
-          <div className="relative z-10 w-full mb-2 md:max-w-7xl md:mx-auto md:px-4 lg:px-6">
+          <div className="relative z-10 w-full mb-2 md:max-w-[1140px] md:mx-auto md:px-4 lg:px-6">
             {/* Desktop shows location/search/veg in DesktopNavbar; "contents" keeps the mobile sticky search working */}
             <div className="contents md:hidden">
             <HomeHeader
@@ -2249,14 +2249,13 @@ export default function Home() {
               handleVegModeChange={handleVegModeChange}
               isCategoryStuck={isCategoryStuck}
               handleVoiceSearchClick={handleVoiceSearchClick}
-              pushSearchDown={activeTab === "food" && festVideoActive}
             />
             </div>
 
             {activeTab === "food" && (
               <div id="fest-banner-wrapper" className="w-full">
                 {festVideoActive ? (
-                  <div className="w-full h-3 sm:h-4" />
+                  <div className="w-full h-[244px] sm:h-[250px] md:h-4" />
                 ) : (
                   <div className="pb-4 sm:pb-6">
                     <FestBanner
@@ -2279,7 +2278,7 @@ export default function Home() {
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.3 }}
-                className="bg-transparent dark:bg-transparent"
+                className="bg-transparent dark:bg-transparent md:flex md:flex-col"
               >
 
                 {/* "What's on your mind today?" Section - Now with Sticky Logic */}
@@ -2358,7 +2357,7 @@ export default function Home() {
 
 
                 {/* Filters Sticky Sidebar Header */}
-                <section className="bg-white/95 dark:bg-[#0a0a0a]/95 backdrop-blur-md sticky top-0 md:static z-[40] -mx-4 w-[calc(100%+2rem)] md:mx-0 md:w-full border-b border-gray-100 dark:border-white/5 shadow-sm transition-colors duration-300">
+                <section className="bg-white/95 dark:bg-[#0a0a0a]/95 backdrop-blur-md sticky top-0 md:static md:order-first z-[40] -mx-4 w-[calc(100%+2rem)] md:mx-0 md:w-full border-b md:border-b-0 border-gray-100 dark:border-white/5 shadow-sm md:shadow-none transition-colors duration-300">
                   <div
                     className="flex items-center gap-2 overflow-x-auto scrollbar-hide px-4 py-2.5"
                     style={{
@@ -2433,7 +2432,7 @@ export default function Home() {
               Recommended For You
             </h2>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 px-4">
+            <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-2.5 px-4">
               {recommendedForYouRestaurants.map((restaurant, index) => {
                 const restaurantSlug =
                   restaurant.slug ||
@@ -2452,24 +2451,24 @@ export default function Home() {
                   >
                     <Link
                       to={`/user/restaurants/${restaurantSlug}`}
-                      className="block rounded-[20px] overflow-hidden border border-gray-100 dark:border-gray-800 bg-white dark:bg-[#1a1a1a] shadow-sm hover:shadow-md transition-shadow">
-                      <div className="relative h-24 sm:h-28 md:h-32 bg-gray-50">
+                      className="block rounded-2xl overflow-hidden border border-gray-100 dark:border-gray-800 bg-white dark:bg-[#1a1a1a] shadow-sm hover:shadow-md transition-shadow">
+                      <div className="relative h-20 sm:h-24 bg-gray-50">
                         <RestaurantImageCarousel
                           restaurant={restaurant}
                           backendOrigin={BACKEND_ORIGIN}
-                          className="h-24 sm:h-28 md:h-32"
-                          roundedClass="rounded-t-[20px]"
+                          className="h-20 sm:h-24"
+                          roundedClass="rounded-t-2xl"
                         />
                         <div className={`absolute bottom-2 left-2 px-2 py-0.5 rounded-lg ${Number(restaurant.rating) > 0 ? "bg-black/80 backdrop-blur-md text-white font-medium" : "bg-gray-200/90 text-gray-600 font-medium"} text-[10px] shadow-lg border border-white/10`}>
                           {Number(restaurant.rating) > 0 ? Number(restaurant.rating).toFixed(1) : "NEW"}
                         </div>
                       </div>
-                      <div className="p-2.5">
-                        <p className="text-sm font-semibold text-gray-900 dark:text-white truncate tracking-tight">
+                      <div className="p-2">
+                        <p className="text-xs font-semibold text-gray-900 dark:text-white truncate tracking-tight">
                           {restaurant.name}
                         </p>
-                        <p className="text-[10px] text-primary font-bold mt-1 flex items-center gap-1 uppercase tracking-wider">
-                          <Flame className="w-3.5 h-3.5 fill-primary" />
+                        <p className="text-[9px] text-primary font-bold mt-0.5 flex items-center gap-1 uppercase whitespace-nowrap">
+                          <Flame className="w-3 h-3 flex-shrink-0 fill-primary" />
                           Near & Fast
                         </p>
                       </div>

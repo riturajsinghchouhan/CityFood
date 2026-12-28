@@ -1,3 +1,4 @@
+import { withSpellCorrection } from '../../../../utils/spellCorrect.js';
 import { FoodRestaurant } from '../../restaurant/models/restaurant.model.js';
 import { FoodItem } from '../../admin/models/food.model.js';
 import { FoodCategory } from '../../admin/models/category.model.js';
@@ -9,7 +10,7 @@ import mongoose from 'mongoose';
  * Searches for restaurants by name and also searches for food items, 
  * returning matched restaurants with potential dish highlights.
  */
-export const searchUnified = async (query = {}, options = {}) => {
+const searchExact = async (query = {}, options = {}) => {
     const { 
         q, 
         lat, 
@@ -312,7 +313,7 @@ export const searchUnified = async (query = {}, options = {}) => {
     // to ensure user sees SOMETHING if their current zone has no matches.
     if (results.length === 0 && zoneId && mongoose.Types.ObjectId.isValid(zoneId)) {
         console.log(`[Search-Service] No results in zone ${zoneId}. Trying global fallback...`);
-        const fallbackResults = await searchUnified({ ...query, zoneId: null }, options);
+        const fallbackResults = await searchExact({ ...query, zoneId: null }, options);
         if (fallbackResults.data.total > 0) {
             fallbackResults.data.wasFallback = true;
             return fallbackResults;
@@ -321,6 +322,17 @@ export const searchUnified = async (query = {}, options = {}) => {
 
     return finalResult;
 };
+
+// Same search, retried with corrected spelling when nothing matches
+export const searchUnified = withSpellCorrection(
+    searchExact,
+    () => [
+        [FoodItem, 'name', { approvalStatus: 'approved' }],
+        [FoodRestaurant, 'restaurantName', { status: 'approved' }],
+        [FoodRestaurant, 'cuisines', { status: 'approved' }],
+    ],
+    { key: 'q', onCorrected: (result, corrected) => { result.data.correctedQuery = corrected; } },
+);
 
 /**
  * Fetch Admin-only categories

@@ -5,6 +5,7 @@ import { adminAPI } from "@food/api"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@food/components/ui/dropdown-menu"
 import { exportRestaurantsToPDF } from "@food/components/admin/restaurants/restaurantsExportUtils"
 import { getPlaceholderImage } from "@/shared/utils/media.js"
+import { smartFilter } from "@/shared/utils/fuzzySearch";
 const debugLog = (...args) => {}
 const debugWarn = (...args) => {}
 const debugError = (...args) => {}
@@ -134,11 +135,9 @@ export default function DiningList() {
         // Search Filter
         if (searchQuery.trim()) {
             const query = searchQuery.toLowerCase().trim()
-            result = result.filter(restaurant =>
-                restaurant.name.toLowerCase().includes(query) ||
-                restaurant.ownerName.toLowerCase().includes(query) ||
-                restaurant.ownerPhone.includes(query)
-            )
+            result = smartFilter(result, query, (restaurant, has) => has(restaurant.name) ||
+                has(restaurant.ownerName) ||
+                has(restaurant.ownerPhone))
         }
 
         // Category Filter

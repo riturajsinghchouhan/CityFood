@@ -25,6 +25,7 @@ import RestaurantBentoGrid from "@food/components/restaurant/RestaurantBentoGrid
 import { toast } from "sonner"
 import { getImageValidationError, getUploadErrorMessage } from '@/shared/utils/uploadErrors.js'
 import { downloadFile } from "@/shared/utils/downloadUtils"
+import { createMatcher, smartFilter } from "@/shared/utils/fuzzySearch";
 const debugLog = (...args) => {}
 const debugWarn = (...args) => {}
 const debugError = (...args) => {}
@@ -1053,6 +1054,9 @@ export default function Inventory() {
     fetchRestaurantProfile()
   }, [])
 
+  // Bump to fetch the menu again (e.g. after deleting an item)
+  const [menuReloadKey, setMenuReloadKey] = useState(0)
+
   // Fetch menu items from API and convert to inventory format
   useEffect(() => {
     const fetchMenuData = async () => {
@@ -1197,7 +1201,7 @@ export default function Inventory() {
     }
     
     fetchMenuData()
-  }, [recommendedMap])
+  }, [recommendedMap, menuReloadKey])
 
   // Note: Menu items are now displayed from menu API
   // Stock status updates should be managed through the menu API, not inventory API
@@ -1651,16 +1655,19 @@ export default function Inventory() {
     const q = searchQuery.trim().toLowerCase()
     if (!q) return statusFilteredCategories
 
+    const has = createMatcher(
+      statusFilteredCategories.flatMap(c => [c.name, c.description, ...(c.items || []).map(i => i.name)]),
+      q
+    )
+
     return statusFilteredCategories
       .map(category => {
         const items = category.items || []
         const matchesCategory =
-          category.name?.toLowerCase().includes(q) ||
-          (category.description || "").toLowerCase().includes(q)
+          has(category.name) ||
+          has(category.description)
 
-        const matchingItems = items.filter(item =>
-          item.name?.toLowerCase().includes(q)
-        )
+        const matchingItems = items.filter(item => has(item.name))
 
         if (!matchesCategory && matchingItems.length === 0) {
           return null
@@ -1681,11 +1688,11 @@ export default function Inventory() {
     const q = searchQuery.trim().toLowerCase()
     if (!q) return byFilter
 
-    return byFilter.filter((addon) => {
+    return smartFilter(byFilter, q, (addon, has) => {
       const status = String(addon?.approvalStatus || "").toLowerCase()
       return (
-        String(addon?.name || "").toLowerCase().includes(q) ||
-        String(addon?.description || "").toLowerCase().includes(q) ||
+        has(String(addon?.name || "")) ||
+        has(String(addon?.description || "")) ||
         status.includes(q)
       )
     })
@@ -1998,13 +2005,13 @@ export default function Inventory() {
       setIsLoading(true);
       await restaurantAPI.deleteFood(foodId);
       toast.success("Food item deleted successfully");
-      await fetchInitialData(); // Refresh the data
+      setMenuReloadKey((key) => key + 1); // Refresh the data
     } catch (err) {
       console.error("Delete Error details:", err?.response?.data || err);
       const serverMessage = err?.response?.data?.error || err?.response?.data?.message;
       if (serverMessage === "Food item not found or unauthorized") {
         toast.success("Item is already deleted. Refreshing list...");
-        await fetchInitialData();
+        setMenuReloadKey((key) => key + 1);
       } else {
         toast.error(serverMessage || err?.message || "Failed to delete item");
       }

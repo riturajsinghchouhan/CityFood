@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@food/componen
 import { exportBonusToExcel, exportBonusToPDF } from "@food/components/admin/deliveryman/deliverymanExportUtils"
 import { adminAPI } from "@food/api"
 import { API_BASE_URL } from "@food/api/config"
+import { smartFilter } from "@/shared/utils/fuzzySearch";
 const debugLog = (...args) => {}
 const debugWarn = (...args) => {}
 const debugError = (...args) => {}
@@ -21,7 +22,7 @@ const formatBonusAmount = (transaction) => {
   
   // Clean the bonus string - remove superscript characters
   let cleaned = transaction.bonus.toString()
-    .replace(/¹/g, '') // Remove superscript 1
+    .replace(/ï¿½/g, '') // Remove superscript 1
     .replace(/[\u2070-\u207F\u2080-\u208F]/g, '') // Remove all superscript characters
     .trim()
   
@@ -112,11 +113,9 @@ export default function DeliverymanBonus() {
     }
     
     const query = searchQuery.toLowerCase().trim()
-    return transactions.filter(transaction =>
-      transaction.deliveryman?.toLowerCase().includes(query) ||
+    return smartFilter(transactions, query, (transaction, has) => has(transaction.deliveryman) ||
       transaction.transactionId?.toLowerCase().includes(query) ||
-      transaction.deliveryId?.toLowerCase().includes(query)
-    )
+      transaction.deliveryId?.toLowerCase().includes(query))
   }, [transactions, searchQuery])
 
   const handleInputChange = (field, value) => {

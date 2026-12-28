@@ -12,6 +12,7 @@ import { goTo, useBackOverride } from "../../navigation/back";
 import { useTheme } from "../../theme/ThemeContext";
 import { shadow } from "../../theme/tokens";
 import { ScreenRefreshControl, withScreenRefresh } from "../../components/shell/ScreenRefresh";
+import { smartFilter } from "../../utils/fuzzySearch";
 
 const orderIssues = ["Item missing", "Wrong item", "Not delivered", "Payment issue"];
 const restaurantIssues = ["Bad service", "Wrong info", "Other"];
@@ -145,7 +146,7 @@ function SupportScreen() {
     }
   };
 
-  const filteredOrders = orders.filter((order) => {
+  const filteredOrders = smartFilter(orders, orderSearch, (order, has) => {
     const q = orderSearch.trim().toLowerCase();
     if (!q) return true;
     const restaurantName = restaurantNameOf(order).toLowerCase();
@@ -155,16 +156,16 @@ function SupportScreen() {
       .filter(Boolean)
       .join(" ")
       .toLowerCase();
-    return restaurantName.includes(q) || orderId.includes(q) || itemsString.includes(q);
+    return has(restaurantName) || orderId.includes(q) || has(itemsString);
   });
 
-  const filteredRestaurants = restaurants.filter((restaurant) => {
+  const filteredRestaurants = smartFilter(restaurants, restaurantSearch, (restaurant, has) => {
     const q = restaurantSearch.trim().toLowerCase();
     if (!q) return true;
     const name = String(restaurant?.restaurantName || restaurant?.name || "").toLowerCase();
     const city = String(restaurant?.city || restaurant?.area || "").toLowerCase();
     const id = String(restaurant?._id || restaurant?.id || "").toLowerCase();
-    return name.includes(q) || city.includes(q) || id.includes(q);
+    return has(name) || has(city) || id.includes(q);
   });
 
   const handleOrderSearchChange = (value) => {

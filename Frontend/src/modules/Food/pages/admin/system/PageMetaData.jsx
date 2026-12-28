@@ -3,9 +3,11 @@ import { Pencil, Settings, Search, Download, ChevronDown, FileText, FileSpreadsh
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@food/components/ui/dropdown-menu"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@food/components/ui/dialog"
 import { Label } from "@food/components/ui/label"
+import { Input } from "@food/components/ui/input"
 import { Textarea } from "@food/components/ui/textarea"
 import { exportSEOPagesToCSV, exportSEOPagesToExcel, exportSEOPagesToPDF, exportSEOPagesToJSON } from "@food/components/admin/seo/seoExportUtils"
 import { useCompanyName } from "@food/hooks/useCompanyName"
+import { smartFilter } from "@/shared/utils/fuzzySearch";
 const debugLog = (...args) => {}
 const debugWarn = (...args) => {}
 const debugError = (...args) => {}
@@ -29,6 +31,7 @@ const seoPages = [
 ]
 
 export default function PageMetaDataPageMetaData() {
+  const companyName = useCompanyName()
   const [searchQuery, setSearchQuery] = useState("")
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false)
@@ -55,9 +58,7 @@ export default function PageMetaDataPageMetaData() {
     }
     
     const query = searchQuery.toLowerCase().trim()
-    return seoPages.filter(page =>
-      page.name.toLowerCase().includes(query)
-    )
+    return smartFilter(seoPages, query, (page, has) => has(page.name))
   }, [searchQuery])
 
   const handleEdit = (pageId) => {

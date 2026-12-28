@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useCallback } from "react"
 import { Search } from "lucide-react"
 import { adminAPI } from "@food/api"
+import { smartFilter } from "@/shared/utils/fuzzySearch";
 const debugLog = (...args) => {}
 const debugWarn = (...args) => {}
 const debugError = (...args) => {}
@@ -275,11 +276,9 @@ export default function Coupons() {
     }
     
     const query = searchQuery.toLowerCase().trim()
-    return offers.filter(offer =>
-      offer.restaurantName?.toLowerCase().includes(query) ||
-      offer.dishName?.toLowerCase().includes(query) ||
-      offer.couponCode?.toLowerCase().includes(query)
-    )
+    return smartFilter(offers, query, (offer, has) => has(offer.restaurantName) ||
+      has(offer.dishName) ||
+      offer.couponCode?.toLowerCase().includes(query))
   }, [offers, searchQuery])
 
   return (

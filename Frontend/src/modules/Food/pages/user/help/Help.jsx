@@ -26,6 +26,7 @@ import { Input } from "@food/components/ui/input"
 import { Badge } from "@food/components/ui/badge"
 import { adminAPI } from "@food/api"
 import { isModuleAuthenticated } from "@food/utils/auth"
+import { smartFilter } from "@/shared/utils/fuzzySearch";
 
 const helpCategories = [
   {
@@ -223,13 +224,11 @@ export default function Help() {
 
   const telHref = `tel:${String(support.supportPhone || "").replace(/[^0-9+]/g, "")}`
 
-  const filteredCategories = helpCategories.filter(category =>
-    category.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+  const filteredCategories = smartFilter(helpCategories, searchQuery, (category, has) => has(category.title) ||
     category.topics.some(topic =>
-      topic.question.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      topic.answer.toLowerCase().includes(searchQuery.toLowerCase())
-    )
-  )
+      has(topic.question) ||
+      has(topic.answer)
+    ))
 
   const toggleCategory = (categoryId) => {
     setExpandedCategory(expandedCategory === categoryId ? null : categoryId)

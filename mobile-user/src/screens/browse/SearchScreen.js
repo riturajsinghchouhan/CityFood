@@ -160,6 +160,7 @@ export default function SearchScreen() {
           const parsed = {
             restaurants: all.filter((r) => r.matchType === "restaurant" || !r.matchType),
             dishes: all.filter((r) => r.matchType === "food"),
+            correctedQuery: res.data?.correctedQuery,
           };
           sessionSearchCache.set(cacheKey, parsed);
           setResults(parsed);
@@ -219,6 +220,7 @@ export default function SearchScreen() {
   if (!query && !loading && history.length > 0) rows.push({ key: "history" });
   if (!query && !loading) rows.push({ key: "categories" });
   if (loading) rows.push({ key: "loader" });
+  if (showResults && results.correctedQuery) rows.push({ key: "corrected" });
   if (showResults) {
     if (results.dishes.length > 0) {
       rows.push({ key: "dish-title" });
@@ -333,6 +335,12 @@ export default function SearchScreen() {
               })}
             </ScrollView>
           </View>
+        );
+      case "corrected":
+        return (
+          <Text style={{ marginBottom: 12, paddingHorizontal: 4, fontSize: 14, color: isDark ? zinc[400] : tw.gray600 }}>
+            Showing results for <Text style={{ fontWeight: "700" }}>{results.correctedQuery}</Text>
+          </Text>
         );
       case "loader":
         return <PremiumLoader />;

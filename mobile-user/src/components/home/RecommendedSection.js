@@ -1,4 +1,4 @@
-// Home.jsx "Recommended For You" (web L2424-2479): 2-column grid of compact restaurant
+// Home.jsx "Recommended For You" (web L2424-2479): 3-column grid of compact restaurant
 // tiles (image carousel, rating chip, name, "Near & Fast").
 import { router } from "expo-router";
 import { Flame } from "lucide-react-native";
@@ -10,7 +10,7 @@ import { RestaurantImageCarousel } from "../restaurant-cards";
 import { Text } from "../ui";
 import { FadeInUp } from "./anim";
 
-const GAP = 12;
+const GAP = 10;
 
 function Tile({ restaurant, width }) {
   const { colors, isDark } = useTheme();
@@ -25,7 +25,7 @@ function Tile({ restaurant, width }) {
       ]}
     >
       <View style={[styles.media, { backgroundColor: tw.gray50 }]}>
-        <RestaurantImageCarousel restaurant={restaurant} height={96} radiusStyle={styles.topRadius} />
+        <RestaurantImageCarousel restaurant={restaurant} height={80} radiusStyle={styles.topRadius} />
         <View
           style={[styles.rating, rating > 0 ? styles.ratingOn : styles.ratingNew]}
           pointerEvents="none"
@@ -40,8 +40,8 @@ function Tile({ restaurant, width }) {
           {restaurant.name}
         </Text>
         <View style={styles.tagRow}>
-          <Flame size={14} color={colors.primary} fill={colors.primary} />
-          <Text style={[styles.tag, { color: colors.primary }]}>NEAR &amp; FAST</Text>
+          <Flame size={11} color={colors.primary} fill={colors.primary} />
+          <Text numberOfLines={1} style={[styles.tag, { color: colors.primary }]}>NEAR &amp; FAST</Text>
         </View>
       </View>
     </Pressable>
@@ -52,7 +52,7 @@ function RecommendedSection({ restaurants }) {
   const { width: screenWidth } = useWindowDimensions();
   const { isDark } = useTheme();
   if (!restaurants || restaurants.length === 0) return null;
-  const tileWidth = (screenWidth - 32 - GAP) / 2;
+  const tileWidth = (screenWidth - 32 - GAP * 2) / 3;
   return (
     <View style={styles.section}>
       <Text style={[styles.heading, { color: isDark ? tw.gray500 : tw.gray400 }]}>RECOMMENDED FOR YOU</Text>
@@ -79,9 +79,9 @@ const styles = StyleSheet.create({
   section: { paddingTop: 4 },
   heading: { fontSize: 12, fontWeight: "600", letterSpacing: 1.2, marginBottom: 8, paddingHorizontal: 16 },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: GAP, paddingHorizontal: 16 },
-  card: { borderRadius: 20, overflow: "hidden", borderWidth: 1, boxShadow: "0px 1px 2px rgba(0,0,0,0.05)" },
-  media: { height: 96 },
-  topRadius: { borderTopLeftRadius: 20, borderTopRightRadius: 20 },
+  card: { borderRadius: 16, overflow: "hidden", borderWidth: 1, boxShadow: "0px 1px 2px rgba(0,0,0,0.05)" },
+  media: { height: 80 },
+  topRadius: { borderTopLeftRadius: 16, borderTopRightRadius: 16 },
   rating: {
     position: "absolute",
     bottom: 8,
@@ -96,8 +96,8 @@ const styles = StyleSheet.create({
   ratingOn: { backgroundColor: "rgba(0,0,0,0.8)" },
   ratingNew: { backgroundColor: "rgba(229,231,235,0.9)" },
   ratingText: { fontSize: 10, fontWeight: "500" },
-  body: { padding: 10 },
-  name: { fontSize: 14, fontWeight: "600", letterSpacing: -0.35 },
-  tagRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 4 },
-  tag: { fontSize: 10, fontWeight: "700", letterSpacing: 1 },
+  body: { padding: 8 },
+  name: { fontSize: 12, fontWeight: "600", letterSpacing: -0.3 },
+  tagRow: { flexDirection: "row", alignItems: "center", gap: 3, marginTop: 2 },
+  tag: { fontSize: 9, fontWeight: "700", flexShrink: 1 },
 });

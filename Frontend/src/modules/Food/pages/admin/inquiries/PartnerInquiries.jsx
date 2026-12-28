@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react"
-import { Loader2, Search, Trash2 } from "lucide-react"
+import { Loader2, Search, StickyNote, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import { adminAPI } from "@food/api"
 

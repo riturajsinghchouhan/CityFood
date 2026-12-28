@@ -48,6 +48,7 @@ import { useShellBottomInset } from "../../components/shell/BottomNavOrders";
 import { Text, toast } from "../../components/ui";
 import { useBackOverride } from "../../navigation/back";
 import { store } from "../../storage";
+import { createMatcher, smartFilter } from "../../utils/fuzzySearch";
 
 const INVENTORY_STORAGE_KEY = "restaurant_inventory_state";
 const INVENTORY_RECOMMENDED_KEY = "restaurant_inventory_recommended_map";
@@ -431,12 +432,16 @@ export default function InventoryScreen() {
       .filter(Boolean);
     const q = searchQuery.trim().toLowerCase();
     if (!q) return byStatus;
+    const has = createMatcher(
+      byStatus.flatMap((c) => [c.name, c.description, ...(c.items || []).map((i) => i.name)]),
+      q,
+    );
     return byStatus
       .map((category) => {
         const items = category.items || [];
         const matchesCategory =
-          category.name?.toLowerCase().includes(q) || (category.description || "").toLowerCase().includes(q);
-        const matching = items.filter((item) => item.name?.toLowerCase().includes(q));
+          has(category.name) || has(category.description);
+        const matching = items.filter((item) => has(item.name));
         if (!matchesCategory && matching.length === 0) return null;
         const shown = matching.length > 0 ? matching : items;
         return { ...category, items: shown, itemCount: shown.length, inStock: shown.every((i) => i.inStock) };
@@ -448,11 +453,11 @@ export default function InventoryScreen() {
     const byFilter = filterAddonsList(addons, selectedFilter);
     const q = searchQuery.trim().toLowerCase();
     if (!q) return byFilter;
-    return byFilter.filter((addon) => {
+    return smartFilter(byFilter, q, (addon, has) => {
       const status = String(addon?.approvalStatus || "").toLowerCase();
       return (
-        String(addon?.name || "").toLowerCase().includes(q) ||
-        String(addon?.description || "").toLowerCase().includes(q) ||
+        has(String(addon?.name || "")) ||
+        has(String(addon?.description || "")) ||
         status.includes(q)
       );
     });

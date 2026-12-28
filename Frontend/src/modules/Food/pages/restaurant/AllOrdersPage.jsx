@@ -17,6 +17,7 @@ import { DateRangeCalendar } from "@food/components/ui/date-range-calendar"
 import { restaurantAPI } from "@food/api"
 import { useRestaurantNotifications } from "@food/hooks/useRestaurantNotifications"
 import OrderDetails from "./OrderDetails"
+import { smartFilter } from "@/shared/utils/fuzzySearch"
 const debugLog = (...args) => {}
 const debugWarn = (...args) => {}
 const debugError = (...args) => {}
@@ -914,9 +915,7 @@ export default function AllOrdersPage() {
                   {/* Options List */}
                   <div className="flex-1 overflow-y-auto px-3 py-2">
                     {filterOptions[activeFilterCategory]
-                      ?.filter(option => 
-                        option.label.toLowerCase().includes(filterSearch.toLowerCase())
-                      )
+                      && smartFilter(filterOptions[activeFilterCategory], filterSearch, (option, has) => has(option.label))
                       .map((option) => {
                         const isChecked = isFilterChecked(option)
                         const isRadio = activeFilterCategory === "Ratings"

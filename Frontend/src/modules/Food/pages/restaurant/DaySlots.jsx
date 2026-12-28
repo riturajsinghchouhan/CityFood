@@ -379,6 +379,8 @@ function TimePickerWheel({
   )
 }
 
+const STORAGE_KEY = "restaurant_day_slots"
+
 export default function DaySlots() {
   const companyName = useCompanyName()
   const navigate = useNavigate()

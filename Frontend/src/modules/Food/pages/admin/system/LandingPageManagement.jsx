@@ -10,6 +10,7 @@ import { Label } from "@food/components/ui/label"
 import { Button } from "@food/components/ui/button"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@food/components/ui/dialog"
 import { Checkbox } from "@food/components/ui/checkbox"
+import { smartFilter } from "@/shared/utils/fuzzySearch";
 const debugLog = (...args) => { }
 const debugWarn = (...args) => { }
 const debugError = (...args) => { }
@@ -509,23 +510,22 @@ export default function LandingPageManagement() {
     })
   }
 
-  const filteredRestaurantsForModal = allRestaurants.filter(restaurant => {
+  const filteredRestaurantsForModal = smartFilter(allRestaurants, restaurantSearchQuery, (restaurant, has) => {
     if (!restaurantSearchQuery.trim()) return true
     const query = restaurantSearchQuery.toLowerCase()
-    return restaurant.name?.toLowerCase().includes(query) ||
+    return has(restaurant.name) ||
       restaurant.restaurantId?.toLowerCase().includes(query)
   })
 
   const filteredRestaurantsForRecommended = useMemo(() => {
     const query = recommendedSearchQuery.trim().toLowerCase()
-    return allRestaurants
-      .filter((restaurant) => {
+    return smartFilter(allRestaurants, query, (restaurant, has) => {
         const rZoneId = restaurant.zoneId?._id || restaurant.zoneId;
         if (selectedZoneForRecommended && String(rZoneId) !== selectedZoneForRecommended) {
           return false;
         }
         if (!query) return true
-        return restaurant.name?.toLowerCase().includes(query) ||
+        return has(restaurant.name) ||
           restaurant.restaurantId?.toLowerCase().includes(query)
       })
       .slice(0, 80)

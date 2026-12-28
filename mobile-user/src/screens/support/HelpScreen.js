@@ -26,6 +26,7 @@ import { goTo } from "../../navigation/back";
 import { useTheme } from "../../theme/ThemeContext";
 import { shadow } from "../../theme/tokens";
 import { ScreenRefreshControl, withScreenRefresh } from "../../components/shell/ScreenRefresh";
+import { smartFilter } from "../../utils/fuzzySearch";
 
 // color: "primary" | "foreground" (Delivery's "text-#55254b" is not a valid class, so it inherits) | hex.
 const helpCategories = [
@@ -219,11 +220,8 @@ function HelpScreen() {
   const [expandedQuestion, setExpandedQuestion] = useState(null);
 
   const q = searchQuery.toLowerCase();
-  const filteredCategories = helpCategories.filter(
-    (category) =>
-      category.title.toLowerCase().includes(q) ||
-      category.topics.some((t) => t.question.toLowerCase().includes(q) || t.answer.toLowerCase().includes(q)),
-  );
+  const filteredCategories = smartFilter(helpCategories, q, (category, has) => has(category.title) ||
+      category.topics.some((t) => has(t.question) || has(t.answer)));
 
   const toggleCategory = (id) => {
     setExpandedCategory(expandedCategory === id ? null : id);

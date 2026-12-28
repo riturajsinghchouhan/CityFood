@@ -4,6 +4,7 @@ import { emptyRestaurantVATReports, emptyRestaurantVATStats } from "@food/utils/
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@food/components/ui/dropdown-menu"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@food/components/ui/dialog"
 import { exportReportsToCSV, exportReportsToExcel, exportReportsToPDF, exportReportsToJSON } from "@food/components/admin/reports/reportsExportUtils"
+import { smartFilter } from "@/shared/utils/fuzzySearch";
 
 export default function RestaurantVATReport() {
   const [searchQuery, setSearchQuery] = useState("")
@@ -20,9 +21,7 @@ export default function RestaurantVATReport() {
     
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase().trim()
-      result = result.filter(report =>
-        report.restaurantName?.toLowerCase().includes(query)
-      )
+      result = smartFilter(result, query, (report, has) => has(report.restaurantName))
     }
 
     if (filters.restaurant !== "All Restaurants") {
@@ -105,7 +104,7 @@ export default function RestaurantVATReport() {
                   className="w-full px-4 py-2.5 pr-8 text-sm rounded-lg border border-slate-300 bg-white text-slate-700 appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
                   <option value="All Restaurants">All Restaurants</option>
-                  <option value="Café Monarch">Café Monarch</option>
+                  <option value="Cafï¿½ Monarch">Cafï¿½ Monarch</option>
                   <option value="Hungry Puppets">Hungry Puppets</option>
                   <option value="Cheesy Restaurant">Cheesy Restaurant</option>
                   <option value="Cheese Burger">Cheese Burger</option>

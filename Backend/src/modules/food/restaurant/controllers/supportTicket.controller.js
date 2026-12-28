@@ -1,3 +1,4 @@
+import { withSpellCorrection } from '../../../../utils/spellCorrect.js';
 import mongoose from 'mongoose';
 import { FoodRestaurantSupportTicket } from '../models/supportTicket.model.js';
 import { sendError, sendResponse } from '../../../../utils/response.js';
@@ -66,25 +67,32 @@ export const listRestaurantSupportTicketsController = async (req, res, next) => 
             filter.status = status;
         }
 
-        const searchText = String(req.query?.search || '').trim();
-        if (searchText) {
-            const rx = new RegExp(searchText.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
-            filter.$or = [
-                { subject: rx },
-                { issueType: rx },
-                { description: rx },
-                { orderRef: rx }
-            ];
-        }
+        const findTickets = async ({ search }) => {
+            const query = { ...filter };
+            if (search) {
+                const rx = new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+                query.$or = [
+                    { subject: rx },
+                    { issueType: rx },
+                    { description: rx },
+                    { orderRef: rx }
+                ];
+            }
+            const [tickets, total] = await Promise.all([
+                FoodRestaurantSupportTicket.find(query)
+                    .sort({ createdAt: -1 })
+                    .skip(skip)
+                    .limit(limit)
+                    .lean(),
+                FoodRestaurantSupportTicket.countDocuments(query)
+            ]);
+            return { tickets, total };
+        };
 
-        const [tickets, total] = await Promise.all([
-            FoodRestaurantSupportTicket.find(filter)
-                .sort({ createdAt: -1 })
-                .skip(skip)
-                .limit(limit)
-                .lean(),
-            FoodRestaurantSupportTicket.countDocuments(filter)
-        ]);
+        const { tickets, total } = await withSpellCorrection(findTickets, () => [
+            [FoodRestaurantSupportTicket, 'subject', { restaurantId: filter.restaurantId }],
+            [FoodRestaurantSupportTicket, 'issueType', { restaurantId: filter.restaurantId }],
+        ])({ search: String(req.query?.search || '').trim() });
 
         return sendResponse(res, 200, 'Support tickets fetched successfully', {
             tickets,

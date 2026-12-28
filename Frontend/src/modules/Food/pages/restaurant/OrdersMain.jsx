@@ -7,6 +7,7 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Printer,
+  Search,
   Volume2,
   VolumeX,
   ChevronDown,

@@ -2,6 +2,7 @@ import { useState, useEffect } from "react"
 import { useNavigate } from "react-router-dom"
 import { MapPin, Plus, Search, Edit, Trash2, Eye, Map, Bike } from "lucide-react"
 import { adminAPI } from "@food/api"
+import { smartFilter } from "@/shared/utils/fuzzySearch";
 const debugLog = (...args) => {}
 const debugWarn = (...args) => {}
 const debugError = (...args) => {}
@@ -45,11 +46,8 @@ export default function ZoneSetup() {
     }
   }
 
-  const filteredZones = zones.filter(
-    (zone) =>
-      zone.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      zone.serviceLocation?.toLowerCase().includes(searchQuery.toLowerCase()),
-  )
+  const filteredZones = smartFilter(zones, searchQuery, (zone, has) => has(zone.name) ||
+      has(zone.serviceLocation))
 
   return (
     <div className="p-2 lg:p-3 bg-slate-50 min-h-screen">
