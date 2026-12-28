@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { MapPin, ChevronDown, Search, Mic, Bell, CheckCircle2, Tag, Gift, AlertCircle, Clock, BellOff, X, IndianRupee } from 'lucide-react';
+import { MapPin, ChevronDown, Search, Mic, Bell, Wallet, CheckCircle2, Tag, Gift, AlertCircle, Clock, BellOff, X, IndianRupee } from 'lucide-react';
 import {
   Popover,
   PopoverContent,
@@ -34,8 +34,7 @@ export default function HomeHeader({
   vegMode = false,
   handleVegModeChange,
   isCategoryStuck = false,
-  handleVoiceSearchClick,
-  pushSearchDown = false
+  handleVoiceSearchClick
 }) {
   const [notifications, setNotifications] = useState(() => {
     const saved = localStorage.getItem('food_user_notifications');
@@ -177,8 +176,15 @@ export default function HomeHeader({
             </div>
           </div>
 
-          {/* Right Actions: Bell */}
+          {/* Right Actions: Wallet, Bell */}
           <div className="flex items-center gap-2.5">
+            <Link
+              to="/user/wallet"
+              aria-label="Wallet"
+              className="h-8 w-8 flex items-center justify-center rounded-full bg-white/20 backdrop-blur-md border border-white/20 active:scale-90 transition-all"
+            >
+              <Wallet className="h-4 w-4 text-white" />
+            </Link>
  
             <Popover>
               <PopoverTrigger asChild>
@@ -237,7 +243,7 @@ export default function HomeHeader({
       </div>
 
       {/* Sticky Search Bar and Veg Toggle */}
-      <div id="home-header-search-row" className={`relative sticky z-[60] px-1 pb-2 transition-all duration-300 pointer-events-none ${pushSearchDown ? 'mt-[252px] sm:mt-[258px]' : 'mt-2 sm:mt-3'} ${isCategoryStuck ? 'top-0 pt-2 bg-white/95 dark:bg-[#0a0a0a]/95 backdrop-blur-2xl' : 'top-2 pt-2 bg-transparent'}`}>
+      <div id="home-header-search-row" className={`relative sticky z-[60] px-1 pb-2 transition-all duration-300 pointer-events-none mt-2 sm:mt-3 ${isCategoryStuck ? 'top-0 pt-2 bg-white/95 dark:bg-[#0a0a0a]/95 backdrop-blur-2xl' : 'top-2 pt-2 bg-transparent'}`}>
         <div className="flex items-center gap-2.5 w-[96%] mx-auto pointer-events-auto">
           {/* Search Bar */}
           <div

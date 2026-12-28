@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from "framer-motion"
 import { useNavigate } from "react-router-dom"
 import api from "@food/api"
 import { Smartphone, ChevronDown, Home, Store, UtensilsCrossed, Bike } from "lucide-react"
+import { SiteLegalNotice, COMPANY_LEGAL_NAME } from "./site/SiteLayout"
 
 export default function MasterLandingPage() {
   const navigate = useNavigate()
@@ -67,8 +68,6 @@ export default function MasterLandingPage() {
     qrCodeText: settings?.qrCodeText || "Scan the QR code to download the app",
     qrCodeImage: settings?.qrCodeImage || "",
 
-    footerCopyright: settings?.footerCopyright || settings?.copyrightText || "2008-2026 © CityFood™ Ltd. All rights reserved.",
-    footerDisclaimer: settings?.footerDisclaimer || "By continuing past this page, you agree to our Terms of Service, Cookie Policy, Privacy Policy and Content Policies. All trademarks are properties of their respective owners.",
 
     socialItems: [
       { platform: "LinkedIn", url: settings?.socialLinks?.linkedin || "#" },
@@ -100,11 +99,14 @@ export default function MasterLandingPage() {
     ],
     col4Title: "Learn More",
     col4Items: [
-      { title: "Privacy", url: "/profile/privacy" },
-      { title: "Security", url: "/profile/terms" },
-      { title: "Terms of Service", url: "/profile/terms" },
-      { title: "Help & Support", url: "/help" },
-      { title: "Report a Fraud", url: "#" }
+      { title: "Privacy Policy", url: "/privacy-policy" },
+      { title: "Terms of Service", url: "/terms-of-service" },
+      { title: "Refund Policy", url: "/refund-policy" },
+      { title: "Cancellation Policy", url: "/cancellation-policy" },
+      { title: "Shipping Policy", url: "/shipping-policy" },
+      { title: "Security", url: "/security" },
+      { title: "Help & Support", url: "/help-support" },
+      { title: "Report a Fraud", url: "/help-support#report-fraud" }
     ]
   }
 
@@ -188,6 +190,15 @@ export default function MasterLandingPage() {
             </h1>
             <span className="w-3.5 h-3.5 rounded-full bg-rose-500 self-end mb-3 animate-pulse" />
           </motion.div>
+
+          <motion.p
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.05 }}
+            className="mb-6 text-[11px] sm:text-sm font-semibold uppercase tracking-[0.2em] text-gray-300 drop-shadow-md"
+          >
+            A brand of <span className="text-white font-extrabold">{COMPANY_LEGAL_NAME}</span>
+          </motion.p>
 
           <motion.h2
             initial={{ opacity: 0, y: 10 }}
@@ -966,10 +977,8 @@ export default function MasterLandingPage() {
             </div>
           </div>
 
-          <div className="pt-8 border-t border-gray-800 text-left text-[11px] sm:text-xs text-gray-400 font-normal leading-relaxed">
-            {content.footerDisclaimer}
-            <br />
-            {content.footerCopyright}
+          <div className="pt-8 border-t border-gray-800 text-left">
+            <SiteLegalNotice />
           </div>
         </div>
       </footer>

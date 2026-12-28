@@ -1,5 +1,5 @@
-// Home.jsx's header background (web L2192-2234): a dark plum gradient panel with rounded
-// bottom corners behind HomeHeader. When landing settings carry festBannerImages, they
+// Home.jsx's header background (web L2192-2234): a dark plum gradient panel behind
+// HomeHeader. When landing settings carry festBannerImages, they
 // cross-fade every 5 s (images, or muted looping videos for .mp4/.webm/.ogg) under a 20% black wash.
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
@@ -83,8 +83,6 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     overflow: "hidden",
-    borderBottomLeftRadius: 28,
-    borderBottomRightRadius: 28,
     boxShadow: "0px 10px 15px -3px rgba(0,0,0,0.1), 0px 4px 6px -4px rgba(0,0,0,0.1)",
     zIndex: 0,
   },

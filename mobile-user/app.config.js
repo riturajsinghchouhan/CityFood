@@ -12,11 +12,11 @@ module.exports = {
     name: "CityFood",
     slug: "cityfood-user",
     scheme: "cityfood",
-    version: "1.1.2",
+    version: "1.2.2",
     orientation: "portrait",
     icon: "./assets/icon.png",
     userInterfaceStyle: "automatic",
-    runtimeVersion: "1.1.2",
+    runtimeVersion: "1.2.2",
     updates: {
       url: "https://u.expo.dev/604641e8-7dbe-4a29-90c9-7437d65d0749",
     },
@@ -25,7 +25,7 @@ module.exports = {
     },
     android: {
       package: "com.cityfood.user",
-      versionCode: 1,
+      versionCode: 2,
       adaptiveIcon: {
         foregroundImage: "./assets/android-icon-foreground.png",
         backgroundImage: "./assets/android-icon-background.png",

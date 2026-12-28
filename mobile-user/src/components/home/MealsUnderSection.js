@@ -11,7 +11,7 @@ import { useTheme } from "../../theme/ThemeContext";
 import { tw } from "../../theme/tokens";
 import { AppImage, Text, toast } from "../ui";
 
-const CARD = 144;
+const CARD = 112;
 
 function VegDot({ isVeg }) {
   const color = isVeg ? tw.green600 : tw.red600;
@@ -180,27 +180,27 @@ const styles = StyleSheet.create({
   headingRow: { paddingHorizontal: 16, marginBottom: 16, flexDirection: "row", alignItems: "center", gap: 8 },
   heading: { fontSize: 18, fontWeight: "700", lineHeight: 23 },
   line: { height: 1, flex: 1 },
-  list: { paddingHorizontal: 16, paddingBottom: 16, gap: 16 },
-  card: { width: CARD, borderRadius: 16, overflow: "hidden", borderWidth: 1, boxShadow: "0px 1px 2px rgba(0,0,0,0.05)" },
+  list: { paddingHorizontal: 16, paddingBottom: 16, gap: 12 },
+  card: { width: CARD, borderRadius: 12, overflow: "hidden", borderWidth: 1, boxShadow: "0px 1px 2px rgba(0,0,0,0.05)" },
   media: { width: CARD, height: CARD, overflow: "hidden" },
   noImage: { flex: 1, alignItems: "center", justifyContent: "center" },
   noImageText: { fontSize: 12, color: tw.gray400 },
   popular: {
     position: "absolute",
-    top: 8,
-    left: 8,
+    top: 6,
+    left: 6,
     zIndex: 10,
-    paddingHorizontal: 8,
+    paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 999,
     boxShadow: "0px 1px 2px rgba(0,0,0,0.05)",
   },
-  popularText: { fontSize: 10, fontWeight: "700", letterSpacing: 0.25 },
-  action: { position: "absolute", right: 8, bottom: 8, zIndex: 10 },
+  popularText: { fontSize: 9, fontWeight: "700", letterSpacing: 0.25 },
+  action: { position: "absolute", right: 6, bottom: 6, zIndex: 10 },
   addBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
     borderWidth: 2,
     alignItems: "center",
     justifyContent: "center",
@@ -209,20 +209,20 @@ const styles = StyleSheet.create({
   stepper: {
     flexDirection: "row",
     alignItems: "center",
-    height: 32,
-    paddingHorizontal: 6,
-    gap: 4,
+    height: 28,
+    paddingHorizontal: 4,
+    gap: 2,
     borderRadius: 999,
     borderWidth: 2,
     boxShadow: "0px 10px 15px -3px rgba(0,0,0,0.1), 0px 4px 6px -4px rgba(0,0,0,0.1)",
   },
   stepBtn: { width: 20, height: 20, borderRadius: 10, alignItems: "center", justifyContent: "center" },
   qty: { fontSize: 12, fontWeight: "700", minWidth: 14, textAlign: "center" },
-  body: { padding: 10, flex: 1, justifyContent: "space-between" },
-  nameRow: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 4 },
+  body: { padding: 8, flex: 1, justifyContent: "space-between" },
+  nameRow: { flexDirection: "row", alignItems: "center", gap: 4, marginBottom: 2 },
   vegBox: { width: 12, height: 12, borderRadius: 3, borderWidth: 1, alignItems: "center", justifyContent: "center" },
   vegDot: { width: 6, height: 6, borderRadius: 3 },
-  name: { fontSize: 14, fontWeight: "600", flexShrink: 1 },
-  restaurant: { fontSize: 12 },
-  price: { fontSize: 14, fontWeight: "700", marginTop: 6 },
+  name: { fontSize: 12, fontWeight: "600", flexShrink: 1 },
+  restaurant: { fontSize: 11 },
+  price: { fontSize: 12, fontWeight: "700", marginTop: 4 },
 });

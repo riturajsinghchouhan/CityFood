@@ -141,9 +141,10 @@ export default function Footer() {
 
         <div className="border-t border-slate-600 pt-8 mt-8">
           <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-            <p className="text-slate-400 text-sm text-center md:text-left">
-              � {currentYear} {companyName}. All rights reserved.
-            </p>
+            <div className="text-slate-400 text-sm text-center md:text-left space-y-1">
+              <p>© {currentYear} CityFood™. All Rights Reserved.</p>
+              <p className="text-xs">CityFood is a brand owned and operated by MAHLA SHAMSHER PADAM LLP, a Limited Liability Partnership registered in India.</p>
+            </div>
             <div className="flex items-center gap-1 text-slate-400 text-sm">
               <span>Made with</span>
               <span>

@@ -539,7 +539,8 @@ export default function PartnerLandingPage({ type = "franchise" }) {
       </section>
 
       <footer className={`border-t py-8 text-center text-xs font-semibold ${t.footer}`}>
-        © {new Date().getFullYear()} CityFood. All rights reserved.
+        <p>© {new Date().getFullYear()} CityFood™. All Rights Reserved.</p>
+        <p className="mt-1 font-medium">CityFood is a brand owned and operated by MAHLA SHAMSHER PADAM LLP, a Limited Liability Partnership registered in India.</p>
       </footer>
     </div>
   )

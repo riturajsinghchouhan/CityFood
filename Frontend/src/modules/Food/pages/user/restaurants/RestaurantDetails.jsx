@@ -2480,7 +2480,7 @@ function RestaurantDetailsContent() {
 
       {/* Header - Back, Search, Menu (like reference image) */}
       <div className="px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12 pt-3 md:pt-4 lg:pt-5 pb-2 md:pb-3 bg-white dark:bg-[#0a0a0a]">
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
+        <div className="max-w-[1092px] mx-auto flex items-center justify-between">
           {/* Back Button */}
           <Button
             variant="outline"
@@ -2547,15 +2547,15 @@ function RestaurantDetailsContent() {
 
       {/* Main Content Card */}
       <div className="bg-white dark:bg-[#0a0a0a] rounded-t-3xl relative z-10 min-h-[40vh]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12 py-4 sm:py-5 md:py-6 lg:py-8 space-y-3 md:space-y-4 lg:space-y-5 pb-0">
+        <div className="max-w-[1140px] mx-auto px-4 sm:px-6 md:px-8 lg:px-6 py-4 sm:py-5 md:py-6 lg:py-8 space-y-3 md:space-y-4 lg:space-y-5 pb-0">
           {/* Restaurant Summary */}
           <div className="relative">
-            <div className="relative rounded-3xl border border-gray-100 dark:border-gray-800 bg-white dark:bg-[#1a1a1a] shadow-[0_16px_40px_rgba(15,23,42,0.08)] p-4 sm:p-5 space-y-4 overflow-hidden">
-              <div className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-primary via-[#8a4b77] to-[#b36b8f]" />
+            <div className="relative rounded-3xl border border-gray-100 dark:border-gray-800 bg-white dark:bg-[#1a1a1a] shadow-[0_16px_40px_rgba(15,23,42,0.08)] p-4 sm:p-5 space-y-4 overflow-hidden md:border-0 md:shadow-none md:rounded-none md:p-0">
+              <div className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-primary via-[#8a4b77] to-[#b36b8f] md:hidden" />
               <div className="flex items-start justify-between gap-4">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white truncate">
+                    <h1 className="text-2xl md:text-4xl font-bold text-gray-900 dark:text-white truncate">
                       {restaurant?.name || "Unknown Restaurant"}
                     </h1>
                     {isRestaurantOffline && (
@@ -2756,15 +2756,19 @@ function RestaurantDetailsContent() {
                   )}
                 </div>
               </div>
+            </div>
+          </div>
+        </div>
 
+        <div className="lg:max-w-[1140px] lg:mx-auto lg:px-6 lg:grid lg:grid-cols-[230px_minmax(0,1fr)] lg:gap-6">
               {/* Row 2: Categories (scrollable independently) */}
               {menuCategories.length > 0 && (
-                <div className="overflow-x-auto scrollbar-hide pt-0.5">
-                  <div className="flex items-center gap-2 w-max">
+                <div className="overflow-x-auto scrollbar-hide px-4 sm:px-6 md:px-8 pt-3 lg:px-0 lg:pt-10 lg:overflow-y-auto lg:sticky lg:top-4 lg:self-start lg:max-h-[calc(100vh-2rem)] lg:border-r lg:border-gray-200 dark:lg:border-gray-800">
+                  <div className="flex items-center gap-2 w-max lg:w-full lg:flex-col lg:items-stretch lg:gap-1 lg:pr-3">
                     <button
                       type="button"
                       onClick={() => setSelectedMenuCategory("all")}
-                      className={`flex items-center gap-2 whitespace-nowrap rounded-full border px-3 py-1.5 text-sm font-semibold transition-colors ${selectedMenuCategory === "all"
+                      className={`flex items-center gap-2 whitespace-nowrap rounded-full border px-3 py-1.5 text-sm font-semibold transition-colors lg:whitespace-normal lg:text-left lg:rounded-lg lg:border-0 lg:py-2.5 ${selectedMenuCategory === "all"
                           ? "border-primary bg-[#7e386615] text-primary"
                           : "border-gray-300 dark:border-gray-700 bg-white dark:bg-[#1a1a1a] text-gray-700 dark:text-gray-300"
                         }`}
@@ -2776,7 +2780,7 @@ function RestaurantDetailsContent() {
                         key={category.id}
                         type="button"
                         onClick={() => setSelectedMenuCategory(category.id)}
-                        className={`flex items-center gap-2 whitespace-nowrap rounded-full border px-3 py-1.5 text-sm font-semibold transition-colors ${selectedMenuCategory === category.id
+                        className={`flex items-center gap-2 whitespace-nowrap rounded-full border px-3 py-1.5 text-sm font-semibold transition-colors lg:whitespace-normal lg:text-left lg:rounded-lg lg:border-0 lg:py-2.5 ${selectedMenuCategory === category.id
                             ? "border-primary bg-[#7e386615] text-primary"
                             : "border-gray-300 dark:border-gray-700 bg-white dark:bg-[#1a1a1a] text-gray-700 dark:text-gray-300"
                           }`}
@@ -2801,12 +2805,9 @@ function RestaurantDetailsContent() {
                   </div>
                 </div>
               )}
-            </div>
-          </div>
-        </div>
-
+        <div className="min-w-0 lg:col-start-2">
         {loadingMenuItems && (!restaurant?.menuSections || restaurant.menuSections.length === 0) && (
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12 py-6 sm:py-8 md:py-10 lg:py-12">
+          <div className="max-w-[1140px] mx-auto px-4 sm:px-6 md:px-8 lg:px-6 py-6 sm:py-8 md:py-10 lg:py-12">
             <div className="space-y-4 animate-pulse">
               <div className="h-6 w-40 rounded-full bg-gray-100 dark:bg-gray-800" />
               <div className="h-24 rounded-2xl bg-gray-100 dark:bg-gray-800" />
@@ -2818,7 +2819,7 @@ function RestaurantDetailsContent() {
 
         {/* Menu Items Section */}
         {restaurant?.menuSections && Array.isArray(restaurant.menuSections) && restaurant.menuSections.length > 0 && (
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12 py-6 sm:py-8 md:py-10 lg:py-12 space-y-6 md:space-y-8 lg:space-y-10">
+          <div className="max-w-[1140px] mx-auto px-4 sm:px-6 md:px-8 lg:px-6 py-6 sm:py-8 md:py-10 lg:py-12 space-y-6 md:space-y-8 lg:space-y-10">
             {filteredSections.length === 0 && hasActiveMenuFilters && (
               <div className="rounded-2xl border border-dashed border-gray-300 dark:border-gray-700 bg-white dark:bg-[#1a1a1a] px-5 py-8 text-center">
                 <p className="text-sm md:text-base font-medium text-gray-700 dark:text-gray-300">
@@ -2928,7 +2929,7 @@ function RestaurantDetailsContent() {
                     </div>
                   )}
                   {isExpanded && sectionItems.length > 0 && (
-                    <div className="space-y-0 lg:grid lg:grid-cols-2 lg:gap-x-10">
+                    <div className="space-y-0">
                       {sectionItems.map((item) => renderDishCard(item, isRecommended))}
                     </div>
                   )}
@@ -2972,7 +2973,7 @@ function RestaurantDetailsContent() {
 
                             {/* Subsection Items */}
                             {isSubsectionExpanded && subsectionItems.length > 0 && (
-                              <div className="space-y-0 lg:grid lg:grid-cols-2 lg:gap-x-10">
+                              <div className="space-y-0">
                                 {subsectionItems.map((item) => renderDishCard(item, isRecommended))}
                               </div>
                             )}
@@ -2988,7 +2989,7 @@ function RestaurantDetailsContent() {
         )}
 
         {!loadingMenuItems && menuUnavailable && (
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12 py-6 sm:py-8 md:py-10 lg:py-12">
+          <div className="max-w-[1140px] mx-auto px-4 sm:px-6 md:px-8 lg:px-6 py-6 sm:py-8 md:py-10 lg:py-12">
             <div className="rounded-2xl border border-dashed border-gray-300 dark:border-gray-700 bg-white dark:bg-[#1a1a1a] px-6 py-10 text-center">
               <p className="text-sm md:text-base font-medium text-gray-700 dark:text-gray-300">
                 Menu is not available yet.
@@ -2999,6 +3000,8 @@ function RestaurantDetailsContent() {
             </div>
           </div>
         )}
+        </div>
+        </div>
       </div>
 
       {/* FSSAI License Information - Bottom of page */}
