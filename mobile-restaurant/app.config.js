@@ -16,6 +16,15 @@ module.exports = {
     orientation: "portrait",
     icon: "./assets/icon.png",
     userInterfaceStyle: "automatic",
+    // Bump together with `version` whenever native code or plugins change.
+    runtimeVersion: "1.0.0",
+    owner: "cityfood123",
+    updates: {
+      url: "https://u.expo.dev/b2f80b6b-b030-42fb-908c-ce80e11ce898",
+    },
+    extra: {
+      eas: { projectId: "b2f80b6b-b030-42fb-908c-ce80e11ce898" },
+    },
     android: {
       package: "com.cityfood.restaurant",
       versionCode: 1,
