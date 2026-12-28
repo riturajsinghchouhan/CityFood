@@ -9,10 +9,12 @@
       "android": {
         "buildType": "apk"
       },
-      "channel": "preview"
+      "channel": "preview",
+      "environment": "preview"
     },
     "production": {
       "channel": "production",
+      "environment": "production",
       "android": {
         "buildType": "app-bundle",
         "credentialsSource": "local"
