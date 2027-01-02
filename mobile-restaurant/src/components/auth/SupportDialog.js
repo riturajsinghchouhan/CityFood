@@ -1,26 +1,16 @@
-// auth/Login.jsx "Restaurant Partner Support" dialog: helpline and email cards (admin business settings) plus FAQs.
+// auth/Login.jsx "Restaurant Partner Support" dialog; everything shown is managed in
+// admin > Pages & Social Media > Support; empty fields are hidden.
 // The web's "Testing & Demo Access" block (demo phone/OTP) is a dev shortcut and is not ported.
 import { Headphones, Mail, Phone, X } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
-import { getBusinessSettings, getPage } from "../../api/content";
+import { getPage } from "../../api/content";
 import HtmlContent from "../content/HtmlContent";
 import { Dialog, Text } from "../ui";
 import { useTheme } from "../../theme/ThemeContext";
 import { tw } from "../../theme/tokens";
 
 const RED = "#D3122A";
-
-const FAQS = [
-  {
-    q: "Not receiving the verification SMS?",
-    a: "Wait up to 30 seconds or check cellular reception. You can request a resend OTP after countdown on the next screen.",
-  },
-  {
-    q: "Changed your registered phone number?",
-    a: "Call our Partner Helpline with your Restaurant Outlet ID or FSSAI registration number to update your phone number securely.",
-  },
-];
 
 function ContactCard({ icon, iconBg, title, subtitle, url }) {
   return (
@@ -42,72 +32,84 @@ export default function SupportDialog({ visible, onClose }) {
   const { height } = useWindowDimensions();
   const [contentWidth, setContentWidth] = useState(0);
   const [page, setPage] = useState(null);
-  // Empty contacts are not shown.
-  const [contact, setContact] = useState({ email: "", phone: "" });
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     if (!visible) return undefined;
     let cancelled = false;
+    setFailed(false);
     getPage("support_restaurant")
       .then((res) => {
-        if (!cancelled) setPage(res?.data || null);
+        if (!cancelled) setPage(res?.data || {});
       })
-      .catch(() => {});
-    getBusinessSettings()
-      .then((res) => {
-        const s = res?.data;
-        if (!cancelled && s) setContact({ email: s.supportEmail || "", phone: s.supportPhone || "" });
-      })
-      .catch(() => {});
+      .catch(() => {
+        if (!cancelled) setFailed(true);
+      });
     return () => {
       cancelled = true;
     };
   }, [visible]);
+
   return (
     <Dialog visible={visible} onClose={onClose} style={styles.dialog}>
       <View style={styles.header}>
         <Headphones size={20} color={RED} />
-        <Text style={styles.headerTitle}>Restaurant Partner Support</Text>
+        <Text style={styles.headerTitle}>{page?.title || "Help & Support"}</Text>
       </View>
       <Pressable onPress={onClose} style={styles.close} hitSlop={8} accessibilityLabel="Close">
         <X size={16} color={tw.gray500} />
       </Pressable>
 
       <ScrollView style={{ maxHeight: height * 0.75 }} contentContainerStyle={styles.body}>
-        {contact.phone || contact.email ? (
+        {!page ? (
+          <Text style={styles.status}>
+            {failed ? "Could not load support details. Please try again later." : "Loading..."}
+          </Text>
+        ) : null}
+        {page?.phone || page?.email ? (
           <View style={styles.contacts}>
-            {contact.phone ? (
+            {page.phone ? (
               <ContactCard
                 icon={<Phone size={16} color="#009966" />}
                 iconBg="rgba(0,188,125,0.1)"
-                title="Partner Helpline"
-                subtitle={contact.phone}
-                url={`tel:${contact.phone.replace(/[^0-9+]/g, "")}`}
+                title={page.phoneLabel}
+                subtitle={page.phone}
+                url={`tel:${page.phone.replace(/[^0-9+]/g, "")}`}
               />
             ) : null}
-            {contact.email ? (
+            {page.email ? (
               <ContactCard
                 icon={<Mail size={16} color={RED} />}
                 iconBg="rgba(211,18,42,0.1)"
-                title="Email Support"
-                subtitle={contact.email}
-                url={`mailto:${contact.email}`}
+                title={page.emailLabel}
+                subtitle={page.email}
+                url={`mailto:${page.email}`}
               />
             ) : null}
           </View>
         ) : null}
 
         <View style={styles.faqs} onLayout={(e) => setContentWidth(e.nativeEvent.layout.width)}>
-          <Text style={styles.faqLabel}>{page?.content ? page.title || "Help & Support" : "Common Questions"}</Text>
-          {/* Admin-managed content replaces the default FAQs. */}
-          {page?.content ? (
-            contentWidth > 0 && <HtmlContent html={page.content} width={contentWidth} />
-          ) : FAQS.map((f) => (
-            <View key={f.q} style={styles.faq}>
-              <Text style={styles.faqQ}>{f.q}</Text>
-              <Text style={styles.faqA}>{f.a}</Text>
+          {page?.faqs?.length ? <Text style={styles.faqLabel}>{page.faqTitle}</Text> : null}
+          {(page?.faqs || []).map((f, index) => (
+            <View key={index} style={styles.faq}>
+              <Text style={styles.faqQ}>{f.question}</Text>
+              <Text style={styles.faqA}>{f.answer}</Text>
             </View>
           ))}
+          {page?.content && contentWidth > 0 ? <HtmlContent html={page.content} width={contentWidth} /> : null}
+          {page?.hours ? (
+            <View style={styles.faq}>
+              <Text style={styles.faqQ}>{page.hoursLabel}</Text>
+              <Text style={styles.faqA}>{page.hours}</Text>
+            </View>
+          ) : null}
+          {page?.note ? (
+            <View style={styles.faq}>
+              <Text style={styles.faqQ}>{page.noteTitle}</Text>
+              <Text style={styles.faqA}>{page.note}</Text>
+            </View>
+          ) : null}
         </View>
       </ScrollView>
 
@@ -124,6 +126,7 @@ export default function SupportDialog({ visible, onClose }) {
 }
 
 const styles = StyleSheet.create({
+  status: { textAlign: "center", fontSize: 13, lineHeight: 20, color: tw.gray500, paddingVertical: 24 },
   dialog: { padding: 0, borderRadius: 24, borderColor: tw.gray100, overflow: "hidden", backgroundColor: "#ffffff" },
   header: {
     flexDirection: "row",

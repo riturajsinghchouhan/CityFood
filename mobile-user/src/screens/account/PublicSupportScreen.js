@@ -1,4 +1,6 @@
-// Port of Frontend/src/modules/auth/pages/PublicSupport.jsx (public; no dark variant on web).
+// Port of Frontend/src/modules/auth/pages/PublicSupport.jsx (public; no dark variant on web);
+// everything shown is managed in
+// admin > Pages & Social Media > Support; empty fields are hidden.
 import { router } from "expo-router";
 import { ArrowLeft, Clock, Mail, MessageSquare, Phone, ShieldCheck } from "lucide-react-native";
 import { useEffect, useState } from "react";
@@ -12,19 +14,6 @@ import { tw } from "../../theme/tokens";
 import { ScreenRefreshControl, withScreenRefresh } from "../../components/shell/ScreenRefresh";
 
 const RED = "#DC2626";
-
-const FAQS = [
-  {
-    question: "How do I place an order?",
-    answer:
-      "Browse restaurants, add items to your cart, and proceed to checkout. Select your delivery address and payment method, then confirm your order.",
-  },
-  {
-    question: "Can I modify or cancel my order?",
-    answer:
-      "You can modify or cancel your order within 5 minutes of placing it. After that, please contact support for assistance.",
-  },
-];
 
 function ContactCard({ Icon, title, value, action, onPress }) {
   return (
@@ -61,26 +50,25 @@ function PublicSupportContent() {
   const { settings: data } = useAppSettings();
   const { width } = useWindowDimensions();
   const [page, setPage] = useState(null);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
+    setFailed(false);
     getPage("support_user")
       .then((res) => {
-        if (!cancelled) setPage(res?.data || null);
+        if (!cancelled) setPage(res?.data || {});
       })
-      .catch(() => {});
+      .catch(() => {
+        if (!cancelled) setFailed(true);
+      });
     return () => {
       cancelled = true;
     };
   }, []);
-  // Contact details come only from admin Business Settings; empty ones are not shown.
-  const settings = {
-    supportEmail: data?.supportEmail || "",
-    supportPhone: data?.supportPhone || "",
-    supportHours: data?.supportHours || "",
-  };
-  const phoneHref = `tel:${String(settings.supportPhone).replace(/[^0-9+]/g, "")}`;
-  const mailHref = `mailto:${settings.supportEmail}`;
+
+  const phoneHref = `tel:${String(page?.phone || "").replace(/[^0-9+]/g, "")}`;
+  const mailHref = `mailto:${page?.email || ""}`;
   const open = (url) => Linking.openURL(url).catch(() => {});
   const goBack = () => (router.canGoBack() ? router.back() : goTo("/login"));
 
@@ -91,62 +79,70 @@ function PublicSupportContent() {
           <ArrowLeft size={20} color={tw.gray800} />
         </Pressable>
         <View>
-          <Text style={styles.headerTitle}>Help & Support</Text>
-          <Text style={styles.headerSub}>CUSTOMER INFORMATION</Text>
+          <Text style={styles.headerTitle}>{page?.title || "Help & Support"}</Text>
+          {page?.subtitle ? <Text style={styles.headerSub}>{page.subtitle.toUpperCase()}</Text> : null}
         </View>
       </View>
 
       <ScrollView refreshControl={<ScreenRefreshControl />} contentContainerStyle={styles.content}>
+        {!page ? (
+          <Text style={styles.status}>
+            {failed ? "Could not load support details. Please try again later." : "Loading..."}
+          </Text>
+        ) : null}
         <View style={styles.contacts}>
-          {settings.supportEmail ? (
+          {page?.email ? (
             <ContactCard
               Icon={Mail}
-              title="CUSTOMER SUPPORT"
-              value={settings.supportEmail}
+              title={String(page.emailLabel || "").toUpperCase()}
+              value={page.email}
               action="EMAIL SUPPORT"
               onPress={() => open(mailHref)}
             />
           ) : null}
-          {settings.supportPhone ? (
+          {page?.phone ? (
             <ContactCard
               Icon={Phone}
-              title="CUSTOMER HELPLINE"
-              value={settings.supportPhone}
+              title={String(page.phoneLabel || "").toUpperCase()}
+              value={page.phone}
               action="INSTANT CALL"
               onPress={() => open(phoneHref)}
             />
           ) : null}
         </View>
 
-        <View style={styles.faqSection}>
-          <Text style={styles.faqHeading}>{page?.content ? page.title || "Help & Support" : "Customer FAQs"}</Text>
-          {/* Admin-managed content replaces the default FAQs. */}
-          {page?.content ? (
-            <HtmlContent html={page.content} width={width - 32} isDark={false} linkColor={RED} />
-          ) : (
-          <View style={styles.faqList}>
-            {FAQS.map((faq) => (
-              <View key={faq.question} style={styles.faqRow}>
-                <View style={styles.faqIcon}>
-                  <MessageSquare size={18} color={RED} />
+        {page?.faqs?.length ? (
+          <View style={styles.faqSection}>
+            <Text style={styles.faqHeading}>{page.faqTitle}</Text>
+            <View style={styles.faqList}>
+              {page.faqs.map((faq, index) => (
+                <View key={index} style={styles.faqRow}>
+                  <View style={styles.faqIcon}>
+                    <MessageSquare size={18} color={RED} />
+                  </View>
+                  <View style={styles.flex}>
+                    <Text style={styles.faqQ}>{faq.question}</Text>
+                    <Text style={styles.faqA}>{faq.answer}</Text>
+                  </View>
                 </View>
-                <View style={styles.flex}>
-                  <Text style={styles.faqQ}>{faq.question}</Text>
-                  <Text style={styles.faqA}>{faq.answer}</Text>
-                </View>
-              </View>
-            ))}
+              ))}
+            </View>
           </View>
-          )}
-        </View>
+        ) : null}
+
+        {page?.content ? (
+          <View style={styles.faqSection}>
+            <HtmlContent html={page.content} width={width - 32} isDark={false} linkColor={RED} />
+          </View>
+        ) : null}
 
         <View style={styles.infoList}>
-          {settings.supportHours ? <InfoCard Icon={Clock} title="BUSINESS HOURS" text={settings.supportHours} /> : null}
-          <InfoCard
-            Icon={ShieldCheck}
-            title="SECURE SUPPORT"
-            text="Our support staff will never ask for your password or financial credentials."
-          />
+          {page?.hours ? (
+            <InfoCard Icon={Clock} title={String(page.hoursLabel || "").toUpperCase()} text={page.hours} />
+          ) : null}
+          {page?.note ? (
+            <InfoCard Icon={ShieldCheck} title={String(page.noteTitle || "").toUpperCase()} text={page.note} />
+          ) : null}
         </View>
 
         <View style={styles.footer}>
@@ -161,6 +157,7 @@ const cardShadow = { boxShadow: "0px 2px 10px -4px rgba(0,0,0,0.05)" };
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  status: { textAlign: "center", fontSize: 13, lineHeight: 20, color: tw.gray500, paddingVertical: 24 },
   header: {
     backgroundColor: "#ffffff",
     paddingHorizontal: 16,

@@ -34,6 +34,7 @@ const businessSettingsSchema = new mongoose.Schema(
             url: { type: String, default: '' },
             publicId: { type: String, default: '' }
         },
+        // Customer support contact, written when the admin saves the User support page (pageContent.service.js).
         supportEmail: { type: String, default: '' },
         supportPhone: { type: String, default: '' },
         supportHours: { type: String, default: '' },

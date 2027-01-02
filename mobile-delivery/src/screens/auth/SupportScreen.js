@@ -1,10 +1,10 @@
-// help/PublicSupportV2 (/support): static "Help & Support" for riders, reachable logged out from
-// SignIn. Email, phone and hours come from the admin business settings (supportEmail / supportPhone /
-// supportHours); empty ones are not shown. Back is navigate(-1).
-import { Clock, Mail, MessageSquare, Phone, ArrowLeft } from "lucide-react-native";
+// help/PublicSupportV2 (/support): "Help & Support" for riders, reachable logged out from SignIn;
+// everything shown is managed in
+// admin > Pages & Social Media > Support; empty fields are hidden.
+import { Clock, Mail, MessageSquare, Phone, ArrowLeft, ShieldCheck } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
-import { getBusinessSettings, getPage } from "../../api";
+import { getPage } from "../../api";
 import HtmlContent from "../../components/content/HtmlContent";
 import { Screen, Text } from "../../components/ui";
 import { useAppBack } from "../../navigation/back";
@@ -12,21 +12,6 @@ import { shadow, tw } from "../../theme/tokens";
 
 const NAVY = "#1A2642";
 const RED = "#E53935";
-
-const FAQS = [
-  {
-    q: "How to resolve login issues?",
-    a: "Ensure you're using the correct registered mobile number. If the issue persists, contact our helpline for an instant OTP reset.",
-  },
-  {
-    q: "Delay in payout settlement?",
-    a: "Payouts are settled according to your active withdrawal cycle. Contact support for delays exceeding 48 hours.",
-  },
-  {
-    q: "Technical issue with app?",
-    a: "Restart the app and check internet connectivity. Make sure your app is updated to the latest version.",
-  },
-];
 
 // A bare 10-digit number gets the +91 prefix; other formats are dialled as given.
 function telHref(phone) {
@@ -54,31 +39,18 @@ export default function SupportScreen() {
   const goBack = useAppBack();
   const { width } = useWindowDimensions();
   const [page, setPage] = useState(null);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
+    setFailed(false);
     getPage("support_delivery")
       .then((res) => {
-        if (!cancelled) setPage(res?.data || null);
+        if (!cancelled) setPage(res?.data || {});
       })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-  const [contact, setContact] = useState({ email: "", phone: "", hours: "" });
-
-  useEffect(() => {
-    let cancelled = false;
-    getBusinessSettings()
-      .then((res) => {
-        const s = res?.data || {};
-        const email = typeof s.supportEmail === "string" ? s.supportEmail.trim() : "";
-        const phone = typeof s.supportPhone === "string" ? s.supportPhone.trim() : "";
-        const hours = typeof s.supportHours === "string" ? s.supportHours.trim() : "";
-        if (!cancelled) setContact({ email, phone, hours });
-      })
-      .catch(() => {});
+      .catch(() => {
+        if (!cancelled) setFailed(true);
+      });
     return () => {
       cancelled = true;
     };
@@ -92,66 +64,84 @@ export default function SupportScreen() {
         </Pressable>
         <View>
           <Text heading style={styles.title}>
-            Help & Support
+            {page?.title || "Help & Support"}
           </Text>
-          <Text style={styles.subtitle}>DELIVERY PARTNER INFORMATION</Text>
+          {page?.subtitle ? <Text style={styles.subtitle}>{page.subtitle.toUpperCase()}</Text> : null}
         </View>
       </View>
 
       <ScrollView style={styles.fill} contentContainerStyle={styles.body}>
-        {contact.email ? (
+        {!page ? (
+          <Text style={styles.status}>
+            {failed ? "Could not load support details. Please try again later." : "Loading..."}
+          </Text>
+        ) : null}
+        {page?.email ? (
           <ContactCard
             icon={Mail}
-            title="DELIVERY SUPPORT"
-            value={contact.email}
+            title={String(page.emailLabel || "").toUpperCase()}
+            value={page.email}
             action="EMAIL SUPPORT"
-            onPress={() => Linking.openURL(`mailto:${contact.email}`).catch(() => {})}
+            onPress={() => Linking.openURL(`mailto:${page.email}`).catch(() => {})}
           />
         ) : null}
-        {contact.phone ? (
+        {page?.phone ? (
           <ContactCard
             icon={Phone}
-            title="DELIVERY HELPLINE"
-            value={contact.phone}
+            title={String(page.phoneLabel || "").toUpperCase()}
+            value={page.phone}
             action="INSTANT CALL"
-            onPress={() => Linking.openURL(telHref(contact.phone)).catch(() => {})}
+            onPress={() => Linking.openURL(telHref(page.phone)).catch(() => {})}
           />
         ) : null}
 
-        <View style={styles.faqSection}>
-          <Text heading style={styles.faqHeading}>
-            {page?.content ? page.title || "Help & Support" : "Delivery FAQs"}
-          </Text>
-          {/* Admin-managed content replaces the default FAQs. */}
-          {page?.content ? (
-            <View style={styles.cms}>
-              <HtmlContent html={page.content} width={width - 40} />
-            </View>
-          ) : (
-          <View style={styles.faqList}>
-            {FAQS.map((item) => (
-              <View key={item.q} style={styles.faqRow}>
-                <MessageSquare size={20} color={RED} strokeWidth={2} style={styles.faqIcon} />
-                <View style={styles.fill}>
-                  <Text heading style={styles.faqQ}>
-                    {item.q}
-                  </Text>
-                  <Text style={styles.faqA}>{item.a}</Text>
+        {page?.faqs?.length ? (
+          <View style={styles.faqSection}>
+            <Text heading style={styles.faqHeading}>
+              {page.faqTitle}
+            </Text>
+            <View style={styles.faqList}>
+              {page.faqs.map((item, index) => (
+                <View key={index} style={styles.faqRow}>
+                  <MessageSquare size={20} color={RED} strokeWidth={2} style={styles.faqIcon} />
+                  <View style={styles.fill}>
+                    <Text heading style={styles.faqQ}>
+                      {item.question}
+                    </Text>
+                    <Text style={styles.faqA}>{item.answer}</Text>
+                  </View>
                 </View>
-              </View>
-            ))}
+              ))}
+            </View>
           </View>
-          )}
-        </View>
+        ) : null}
 
-        {contact.hours ? (
+        {page?.content ? (
+          <View style={styles.cms}>
+            <HtmlContent html={page.content} width={width - 40} />
+          </View>
+        ) : null}
+
+        {page?.hours ? (
           <View style={[styles.hours, shadow.sm]}>
             <Clock size={20} color={RED} strokeWidth={2} style={styles.faqIcon} />
             <View style={styles.fill}>
               <Text heading style={styles.hoursTitle}>
-                BUSINESS HOURS
+                {String(page.hoursLabel || "").toUpperCase()}
               </Text>
-              <Text style={styles.faqA}>{contact.hours}</Text>
+              <Text style={styles.faqA}>{page.hours}</Text>
+            </View>
+          </View>
+        ) : null}
+
+        {page?.note ? (
+          <View style={[styles.hours, styles.note, shadow.sm]}>
+            <ShieldCheck size={20} color={RED} strokeWidth={2} style={styles.faqIcon} />
+            <View style={styles.fill}>
+              <Text heading style={styles.hoursTitle}>
+                {String(page.noteTitle || "").toUpperCase()}
+              </Text>
+              <Text style={styles.faqA}>{page.note}</Text>
             </View>
           </View>
         ) : null}
@@ -197,6 +187,8 @@ const styles = StyleSheet.create({
   cardAction: { fontSize: 11, lineHeight: 16, fontWeight: "700", color: RED, letterSpacing: 0.55 },
   faqSection: { marginTop: 16 },
   faqHeading: { fontSize: 18, lineHeight: 28, fontWeight: "700", color: NAVY, marginBottom: 20, paddingHorizontal: 4 },
+  note: { marginTop: 0 },
+  status: { textAlign: "center", fontSize: 13, lineHeight: 20, color: tw.gray500, paddingVertical: 24 },
   cms: { paddingHorizontal: 4 },
   faqList: { gap: 24, paddingHorizontal: 4 },
   faqRow: { flexDirection: "row", gap: 16 },
