@@ -91,6 +91,15 @@ function OfferHeadline({ text, color }) {
   );
 }
 
+const allSectionKeys = (sections) => {
+  const keys = new Set([0]);
+  (sections || []).forEach((section, i) => {
+    keys.add(i);
+    (section.subsections || []).forEach((_, j) => keys.add(`${i}-${j}`));
+  });
+  return keys;
+};
+
 function RestaurantDetailsContent() {
   const params = useLocalSearchParams();
   const slug = String(params.slug || "");
@@ -112,12 +121,15 @@ function RestaurantDetailsContent() {
   const { restaurant: loadedRestaurant, loadingRestaurant, restaurantError, loadingMenuItems, menuUnavailable, menuVersion } =
     useRestaurantDetails({ slug, zoneId, userLocation, targetDishId });
 
-  const [showScanAnimation, setShowScanAnimation] = useState(() => !scanAnimationSeen);
+  const [showScanAnimation, setShowScanAnimation] = useState(() => !scanAnimationSeen && !loadedRestaurant);
+  useEffect(() => {
+    scanAnimationSeen = true;
+  }, []);
   const [showSearch, setShowSearch] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [selectedMenuCategory, setSelectedMenuCategory] = useState("all");
-  const [expandedSections, setExpandedSections] = useState(() => new Set([0]));
+  const [expandedSections, setExpandedSections] = useState(() => allSectionKeys(loadedRestaurant?.menuSections));
   const [visibleItemCount, setVisibleItemCount] = useState(PAGE_SIZE);
   const [showFilterSheet, setShowFilterSheet] = useState(false);
   const [showMenuSheet, setShowMenuSheet] = useState(false);
@@ -193,12 +205,7 @@ function RestaurantDetailsContent() {
   // All sections expanded once a menu arrives.
   useEffect(() => {
     if (!menuVersion || !loadedRestaurant?.menuSections) return;
-    const next = new Set();
-    loadedRestaurant.menuSections.forEach((section, i) => {
-      next.add(i);
-      (section.subsections || []).forEach((_, j) => next.add(`${i}-${j}`));
-    });
-    setExpandedSections(next);
+    setExpandedSections(allSectionKeys(loadedRestaurant.menuSections));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [menuVersion]);
 

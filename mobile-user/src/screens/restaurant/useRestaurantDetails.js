@@ -433,7 +433,8 @@ export default function useRestaurantDetails({ slug, zoneId, userLocation, targe
   }, [slug, zoneId, latest]);
 
   useEffect(() => {
-    if (restaurant?.menuSections) detailsCache.set(cacheKey(slug, zoneId), { restaurant, menuUnavailable });
+    // Only once the menu has loaded, so leaving early does not cache an empty menu.
+    if (restaurant?.menuSections?.length || (restaurant && menuUnavailable)) detailsCache.set(cacheKey(slug, zoneId), { restaurant, menuUnavailable });
   }, [restaurant, menuUnavailable, slug, zoneId]);
 
   return { restaurant, loadingRestaurant, restaurantError, loadingMenuItems, menuUnavailable, menuVersion };

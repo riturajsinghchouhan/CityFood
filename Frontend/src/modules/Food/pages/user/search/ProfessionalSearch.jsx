@@ -9,7 +9,7 @@ import { Card, CardContent } from "@food/components/ui/card"
 import { Button } from "@food/components/ui/button"
 import { Input } from "@food/components/ui/input"
 import { useAppLocation } from "@food/hooks/useAppLocation"
-import { searchAPI, adminAPI } from "@/services/api"
+import { searchAPI, getPublicCategories } from "@/services/api"
 import { motion, AnimatePresence } from "framer-motion"
 import { createPortal } from "react-dom"
 import OptimizedImage from "@food/components/OptimizedImage"
@@ -119,8 +119,7 @@ export default function ProfessionalSearch() {
       return;
     }
     try {
-      const res = await adminAPI.getPublicCategories({ zoneId })
-      const payload = res?.data?.data || res?.data || res || {}
+      const payload = (await getPublicCategories(zoneId || null)) || {}
       if (Array.isArray(payload.categories) || Array.isArray(payload)) {
         const categories = Array.isArray(payload.categories) ? payload.categories : payload;
         sessionCategoriesCache.set(cacheKey, categories);
