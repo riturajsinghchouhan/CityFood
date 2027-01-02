@@ -279,6 +279,16 @@ test('6. Dispatch: franchise orders go only to franchise riders, HQ orders never
     assert.equal(indore.count, 1, 'only Raju (Indore)');
     const bhopal = await S.dispatch.checkRidersAvailabilityInZone({ restaurantId: String(ctx.r3) });
     assert.equal(bhopal.count, 2, 'Shyam and Old Rider (both Bhopal, HQ zone); not Raju');
+    // A rider with no zone assigned counts only while located inside the restaurant's zone.
+    const bhopalZone = await M.Zone.findById(ctx.bhopal).lean();
+    const mid = (k) => bhopalZone.coordinates.reduce((sum, c) => sum + c[k], 0) / bhopalZone.coordinates.length;
+    const extra = await M.Rider.collection.insertOne({ name: 'No Zone', phone: '9200000099', status: 'approved', availabilityStatus: 'online', lastLat: mid('latitude'), lastLng: mid('longitude'), createdAt: new Date() });
+    assert.equal((await S.dispatch.checkRidersAvailabilityInZone({ restaurantId: String(ctx.r3) })).count, 3);
+    // The customer's zone must not widen the search beyond the restaurant's zone.
+    assert.equal((await S.dispatch.checkRidersAvailabilityInZone({ restaurantId: String(ctx.r1), zoneId: String(ctx.bhopal) })).count, 1);
+    await M.Rider.deleteOne({ _id: extra.insertedId });
+    // Ujjain has no rider of its own: riders of other zones must not be used.
+    assert.equal((await S.dispatch.checkRidersAvailabilityInZone({ restaurantId: String(ctx.r4) })).available, false);
 
     assert.equal(await S.resolver.riderMayServeFranchise(ctx.bhopal, ctx.fi), false);
     assert.equal(await S.resolver.riderMayServeFranchise(ctx.indore, ctx.fi), true);
@@ -558,5 +568,5 @@ test('10. Terminating Indore: waits for live orders, settles the rest, returns t
     assert.ok(zones.data.zones.some((z) => z.name === 'Indore'));
     // Indore riders now serve HQ orders.
     const scope = await S.resolver.getRiderScopeFilterForZone(ctx.indore);
-    assert.equal(Boolean(scope.zoneId?.$nin?.some((z) => String(z) === String(ctx.indore))), false);
+    assert.ok(scope.$or.some((c) => String(c.zoneId) === String(ctx.indore)));
 });

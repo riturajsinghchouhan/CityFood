@@ -14,13 +14,14 @@ export default function PaymentBar({
   total,
   isPlacingOrder,
   hasSavedAddress,
+  unavailableMessage,
   onChange,
   onPlaceOrder,
 }) {
   const p = useCartPalette();
   const insets = useSafeAreaInsets();
   const Icon = method === "wallet" ? Wallet : method === "razorpay" ? Zap : Banknote;
-  const disabled = isPlacingOrder || (method === "wallet" && walletBalance < total);
+  const disabled = isPlacingOrder || Boolean(unavailableMessage) || (method === "wallet" && walletBalance < total);
   return (
     <View
       style={[
@@ -61,6 +62,7 @@ export default function PaymentBar({
         </View>
       </ScalePressable>
 
+      {unavailableMessage ? <Text style={styles.unavailable}>{unavailableMessage}</Text> : null}
       <Pressable
         onPress={onPlaceOrder}
         disabled={disabled}
@@ -88,6 +90,7 @@ export default function PaymentBar({
 }
 
 const styles = StyleSheet.create({
+  unavailable: { fontSize: 12, fontWeight: "600", color: "#dc2626", textAlign: "center" },
   bar: {
     position: "absolute",
     left: 0,

@@ -1252,6 +1252,7 @@ function CartScreen() {
         total={total}
         isPlacingOrder={isPlacingOrder}
         hasSavedAddress={hasSavedAddress}
+        unavailableMessage={pricing?.deliveryUnavailableMessage}
         onChange={() => setShowPaymentSheet(true)}
         onPlaceOrder={handlePlaceOrder}
       />

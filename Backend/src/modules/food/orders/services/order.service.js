@@ -14,7 +14,6 @@ import { ValidationError, ForbiddenError, NotFoundError } from '../../../../core
 import { buildPaginationOptions, buildPaginatedResult, parseQueryLimit, parseQueryPage } from '../../../../utils/helpers.js';
 import { FoodOffer } from '../../admin/models/offer.model.js';
 import { FoodOfferUsage } from '../../admin/models/offerUsage.model.js';
-import { FoodDeliveryCommissionRule } from '../../admin/models/deliveryCommissionRule.model.js';
 import { FoodRestaurantCommission } from '../../admin/models/restaurantCommission.model.js';
 import { FoodTransaction } from '../models/foodTransaction.model.js';
 import { FoodSupportTicket } from '../../user/models/supportTicket.model.js';
@@ -36,6 +35,7 @@ import * as userWalletService from '../../user/services/userWallet.service.js';
 import * as financeService from './finance.service.js';
 import { withTransaction, sessionOpts } from '../../../../utils/dbTransaction.js';
 import { calculateOrderPricing } from './order-pricing.service.js';
+import { getActiveCommissionRules, getDeliveryRangeError } from './deliveryRange.service.js';
 import * as dispatchService from './order-dispatch.service.js';
 import { clearDeliveryOffersForOrder } from './order-dispatch.firebase.js';
 import * as deliveryService from './order-delivery.service.js';
@@ -61,26 +61,6 @@ import {
 
 
 
-
-const COMMISSION_CACHE_MS = 10 * 1000;
-let commissionRulesCache = null;
-let commissionRulesLoadedAt = 0;
-
-async function getActiveCommissionRules() {
-  const now = Date.now();
-  if (
-    commissionRulesCache &&
-    now - commissionRulesLoadedAt < COMMISSION_CACHE_MS
-  ) {
-    return commissionRulesCache;
-  }
-  const list = await FoodDeliveryCommissionRule.find({
-    status: { $ne: false },
-  }).lean();
-  commissionRulesCache = list || [];
-  commissionRulesLoadedAt = now;
-  return commissionRulesCache;
-}
 
 // 🗑️ Moved to foodTransaction.service.js to centralize finance logic.
 
@@ -168,7 +148,7 @@ export async function createOrder(userId, dto) {
   if (!dto.scheduledAt) {
     const riderAvailability = await dispatchService.checkRidersAvailabilityInZone({
       restaurantId: dto.restaurantId,
-      zoneId: dto.zoneId || restaurant.zoneId,
+      zoneId: restaurant.zoneId || dto.zoneId,
     });
     if (!riderAvailability.available) {
       const err = new ValidationError('All riders are busy, kindly try after some time');
@@ -285,6 +265,14 @@ export async function createOrder(userId, dto) {
     console.warn(
       `Food order: distance not available, rider earning set to 0`,
     );
+  }
+
+  // No commission rule for this distance means no delivery there, so no order.
+  const rangeError = await getDeliveryRangeError(distanceKm);
+  if (rangeError) {
+    const err = new ValidationError(rangeError);
+    err.code = 'DELIVERY_NOT_AVAILABLE';
+    throw err;
   }
 
   let riderEarning = await getRiderEarning(distanceKm);

@@ -17,12 +17,15 @@ export async function resolveFranchiseForZone(zoneId) {
 /**
  * Which delivery partners may serve orders of a restaurant in `zoneId`.
  * - Franchise zone: only riders registered in that zone (the franchise pays them).
- * - HQ zone: every rider except those belonging to a franchise zone (riders with no zone are HQ riders).
+ * - HQ zone: riders registered in that zone, plus riders with no zone assigned yet (dispatch
+ *   takes those only while their location is inside the zone).
+ * - Restaurant without a zone: every rider except those of a franchise zone.
  */
 export async function getRiderScopeFilterForZone(zoneId) {
     if (isId(zoneId)) {
         const franchise = await FoodFranchise.exists({ zoneId, isTerminated: false });
-        if (franchise) return { zoneId: new mongoose.Types.ObjectId(String(zoneId)) };
+        const id = new mongoose.Types.ObjectId(String(zoneId));
+        return franchise ? { zoneId: id } : { $or: [{ zoneId: id }, { zoneId: null }] };
     }
     const franchiseZoneIds = await FoodFranchise.distinct('zoneId', { isTerminated: false });
     return franchiseZoneIds.length ? { zoneId: { $nin: franchiseZoneIds } } : {};
