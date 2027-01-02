@@ -17,7 +17,7 @@ const CIRCLE = 68;
 
 const categoryPath = (category) =>
   category.slug === "all"
-    ? "/under-250"
+    ? "/categories"
     : `/category/${category.slug || category.name.toLowerCase().replace(/\s+/g, "-")}`;
 
 const CategoryItem = memo(function CategoryItem({ category, index, active, onSelectCategory }) {
@@ -131,7 +131,7 @@ function CategoriesSection({ stuck = false, ...sliderProps }) {
       <View style={styles.headingRow}>
         <Text style={[styles.heading, { color: isDark ? "#ffffff" : tw.gray900 }]}>What&apos;s on your mind today?</Text>
         <View style={[styles.line, { backgroundColor: isDark ? tw.gray800 : tw.gray100 }]} />
-        <Pressable onPress={() => router.push("/under-250")} style={styles.viewAll} hitSlop={6}>
+        <Pressable onPress={() => router.push("/categories")} style={styles.viewAll} hitSlop={6}>
           <Text style={[styles.viewAllText, { color: isDark ? tw.gray200 : tw.gray800 }]}>View All</Text>
           <ArrowDownUp size={12} color={isDark ? tw.gray200 : tw.gray800} style={styles.rot90} />
         </Pressable>

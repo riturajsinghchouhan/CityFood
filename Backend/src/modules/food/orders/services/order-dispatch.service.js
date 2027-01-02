@@ -44,6 +44,15 @@ function isPointInPolygon(lat, lng, polygon) {
   return inside;
 }
 
+/**
+ * Riders of the zone always qualify. A rider with no zone assigned qualifies only while their
+ * last known location is inside it.
+ */
+function riderBelongsToZone(rider, zoneId, lat, lng, zonePolygon) {
+  if (!zoneId || rider.zoneId) return true; // other zones are already excluded by the query
+  return lat != null && lng != null && isPointInPolygon(lat, lng, zonePolygon);
+}
+
 async function getCapacityFullDeliveryPartnerIds() {
   const settings = await getDeliveryMultiOrderSettings();
   const effectiveLimit = settings.enabled ? settings.maxConcurrentOrders : 1;
@@ -124,14 +133,14 @@ async function listNearbyOnlineDeliveryPartners(
 
   const [rLng, rLat] = restaurant.location.coordinates;
   const capacityFullIds = await getCapacityFullDeliveryPartnerIds();
-  // Franchise zones are served only by their own riders; HQ zones never get franchise riders.
+  // Every zone is served only by its own riders.
   const riderScope = await getRiderScopeFilterForZone(restaurant.zoneId);
   const allOnline = await FoodDeliveryPartner.find({
     availabilityStatus: 'online',
     status: 'approved',
     ...riderScope,
   })
-    .select('_id status lastLat lastLng lastLocationAt name')
+    .select('_id status lastLat lastLng lastLocationAt name zoneId')
     .lean();
 
   const radiusEligible = [];
@@ -139,6 +148,7 @@ async function listNearbyOnlineDeliveryPartners(
 
   for (const p of allOnline) {
     if (capacityFullIds.has(String(p._id))) continue;
+    if (!riderBelongsToZone(p, restaurant.zoneId, p.lastLat, p.lastLng, zonePolygon)) continue;
 
     const hasCoords = p.lastLat != null && p.lastLng != null;
 
@@ -668,7 +678,8 @@ export async function checkRidersAvailabilityInZone({ restaurantId, zoneId } = {
     }
   }
 
-  const effectiveZoneId = zoneId || restaurant?.zoneId;
+  // Dispatch uses the restaurant's zone, so availability must too.
+  const effectiveZoneId = restaurant?.zoneId || zoneId;
   let zoneDoc = null;
   if (effectiveZoneId) {
     try {
@@ -680,13 +691,13 @@ export async function checkRidersAvailabilityInZone({ restaurantId, zoneId } = {
     }
   }
 
-  const riderScope = await getRiderScopeFilterForZone(restaurant?.zoneId || effectiveZoneId);
+  const riderScope = await getRiderScopeFilterForZone(effectiveZoneId);
   const allOnline = await FoodDeliveryPartner.find({
     availabilityStatus: 'online',
     status: 'approved',
     ...riderScope,
   })
-    .select('_id status lastLat lastLng lastLocation')
+    .select('_id status lastLat lastLng lastLocation zoneId')
     .lean();
 
   if (!allOnline || allOnline.length === 0) {
@@ -719,6 +730,8 @@ export async function checkRidersAvailabilityInZone({ restaurantId, zoneId } = {
   const eligibleRiders = nonBusyRiders.filter((p) => {
     const lat = p.lastLat ?? (Array.isArray(p.lastLocation?.coordinates) ? p.lastLocation.coordinates[1] : null);
     const lng = p.lastLng ?? (Array.isArray(p.lastLocation?.coordinates) ? p.lastLocation.coordinates[0] : null);
+
+    if (!riderBelongsToZone(p, effectiveZoneId, lat, lng, zonePolygon)) return false;
 
     if (lat != null && lng != null && Number.isFinite(lat) && Number.isFinite(lng)) {
       if (zonePolygon) {

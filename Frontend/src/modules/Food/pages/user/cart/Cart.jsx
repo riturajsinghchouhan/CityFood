@@ -3290,10 +3290,16 @@ export default function Cart() {
               </div>
             </div>
 
+            {pricing?.deliveryUnavailableMessage && (
+              <p className="text-xs md:text-sm font-semibold text-red-600 dark:text-red-400 text-center">
+                {pricing.deliveryUnavailableMessage}
+              </p>
+            )}
+
             {/* Place Order Button */}
             <button
               onClick={handlePlaceOrder}
-              disabled={isPlacingOrder || (selectedPaymentMethod === "wallet" && walletBalance < total)}
+              disabled={isPlacingOrder || Boolean(pricing?.deliveryUnavailableMessage) || (selectedPaymentMethod === "wallet" && walletBalance < total)}
               className="w-full bg-orange-500 hover:bg-orange-600 text-white px-6 h-12 md:h-14 rounded-2xl font-bold shadow-lg shadow-orange-500/30 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-between transition-transform active:scale-[0.98]"
             >
               {(selectedPaymentMethod === "razorpay" || selectedPaymentMethod === "wallet" || selectedPaymentMethod === "cash") && (

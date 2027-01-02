@@ -44,6 +44,13 @@ const buildRestaurantPath = (restaurant) => {
   return { pathname: "/restaurants/[slug]", params: { slug: String(slug), dish: String(dishId) } };
 };
 
+// Loaded data survives leaving the page, per zone. Every category uses the same restaurants,
+// so the skeleton only shows on the first open; later visits refresh behind this copy.
+const categoryPageCache = new Map();
+const getPageCache = (zoneId) => categoryPageCache.get(zoneId || "");
+const savePageCache = (zoneId, patch) =>
+  categoryPageCache.set(zoneId || "", { ...getPageCache(zoneId), ...patch });
+
 function CategoryScreen() {
   const { colors, isDark } = useTheme();
   const { category } = useLocalSearchParams();
@@ -58,13 +65,14 @@ function CategoryScreen() {
   const [sortBy, setSortBy] = useState(null);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [isLoadingFilterResults, setIsLoadingFilterResults] = useState(false);
-  const [categories, setCategories] = useState([]);
-  const [loadingCategories, setLoadingCategories] = useState(true);
-  const [restaurantsData, setRestaurantsData] = useState([]);
-  const [loadingRestaurants, setLoadingRestaurants] = useState(true);
+  const [initialCache] = useState(() => getPageCache(zoneId) || {});
+  const [categories, setCategories] = useState(initialCache.categories || []);
+  const [loadingCategories, setLoadingCategories] = useState(!initialCache.categories);
+  const [restaurantsData, setRestaurantsData] = useState(initialCache.restaurants || []);
+  const [loadingRestaurants, setLoadingRestaurants] = useState(!initialCache.restaurants);
   const [isEnrichingMenus, setIsEnrichingMenus] = useState(false);
-  const [approvedFoodsData, setApprovedFoodsData] = useState([]);
-  const [categoryKeywords, setCategoryKeywords] = useState({});
+  const [approvedFoodsData, setApprovedFoodsData] = useState(initialCache.approvedFoods || []);
+  const [categoryKeywords, setCategoryKeywords] = useState(initialCache.categoryKeywords || {});
   const [visibleCount, setVisibleCount] = useState(20);
   const showCategorySkeleton = useDelayedLoading(loadingCategories);
   const deferredSearchQuery = useDeferredValue(searchQuery);
@@ -117,7 +125,9 @@ function CategoryScreen() {
     approvedFoodsInFlightRef.current = null;
     let cancelled = false;
     fetchApprovedFoods().then((foods) => {
-      if (!cancelled) setApprovedFoodsData(Array.isArray(foods) ? foods : []);
+      if (cancelled) return;
+      setApprovedFoodsData(Array.isArray(foods) ? foods : []);
+      if (foods?.length) savePageCache(zoneId, { approvedFoods: foods });
     });
     return () => {
       cancelled = true;
@@ -128,13 +138,18 @@ function CategoryScreen() {
   useEffect(() => {
     let isCancelled = false;
     (async () => {
+      const cached = getPageCache(zoneId);
       try {
-        setLoadingCategories(true);
+        if (cached?.categories) {
+          setCategories(cached.categories);
+          setCategoryKeywords(cached.categoryKeywords);
+        }
+        setLoadingCategories(!cached?.categories);
         const data = await getPublicCategories(zoneId || null);
         if (isCancelled) return;
         const list = data?.categories || [];
         if (Array.isArray(list) && list.length > 0) {
-          setCategories([
+          const nextCategories = [
             { id: "all", name: "All", image: null, slug: "all" },
             ...list.map((cat) => ({
               id: cat.slug || cat.id,
@@ -143,7 +158,8 @@ function CategoryScreen() {
               slug: cat.slug || cat.name.toLowerCase().replace(/\s+/g, "-"),
               type: cat.type,
             })),
-          ]);
+          ];
+          setCategories(nextCategories);
           const stopWords = ["of", "the", "and", "in", "with", "a", "an", "to", "for"];
           const map = {};
           list.forEach((cat) => {
@@ -152,11 +168,12 @@ function CategoryScreen() {
             map[cat.slug || cat.id] = [name, ...words];
           });
           setCategoryKeywords(map);
+          savePageCache(zoneId, { categories: nextCategories, categoryKeywords: map });
         } else {
           setCategories([{ id: "all", name: "All", image: null, slug: "all" }]);
         }
       } catch {
-        if (!isCancelled) setCategories([{ id: "all", name: "All", image: null, slug: "all" }]);
+        if (!isCancelled && !cached?.categories) setCategories([{ id: "all", name: "All", image: null, slug: "all" }]);
       } finally {
         if (!isCancelled) setLoadingCategories(false);
       }
@@ -170,8 +187,10 @@ function CategoryScreen() {
   useEffect(() => {
     let cancelled = false;
     (async () => {
+      const cachedRestaurants = getPageCache(zoneId)?.restaurants;
       try {
-        setLoadingRestaurants(true);
+        if (cachedRestaurants) setRestaurantsData(cachedRestaurants);
+        setLoadingRestaurants(!cachedRestaurants);
         const params = {};
         if (zoneId) params.zoneId = zoneId;
         const response = await getRestaurants(params);
@@ -220,9 +239,10 @@ function CategoryScreen() {
               category: "all",
             };
           });
-        setRestaurantsData(withIds);
+        // With a cached list on screen, swap only once the new one has its menus.
+        if (!cachedRestaurants) setRestaurantsData(withIds);
 
-        setIsEnrichingMenus(true);
+        setIsEnrichingMenus(!cachedRestaurants);
         const requestId = ++menuEnrichmentRequestRef.current;
         (async () => {
           try {
@@ -288,13 +308,16 @@ function CategoryScreen() {
               if (requestId !== menuEnrichmentRequestRef.current) return;
               transformed.push(...results);
             }
-            if (requestId === menuEnrichmentRequestRef.current) setRestaurantsData(transformed);
+            if (requestId === menuEnrichmentRequestRef.current) {
+              savePageCache(zoneId, { restaurants: transformed });
+              setRestaurantsData(transformed);
+            }
           } finally {
             if (requestId === menuEnrichmentRequestRef.current) setIsEnrichingMenus(false);
           }
         })();
       } catch {
-        if (!cancelled) setRestaurantsData([]);
+        if (!cancelled && !cachedRestaurants) setRestaurantsData([]);
       } finally {
         if (!cancelled) setLoadingRestaurants(false);
       }

@@ -64,14 +64,17 @@ function CategoryTile({ category, index, size }) {
   );
 }
 
+// Categories already loaded, per zone: the skeleton only shows the first time.
+const loadedCategories = new Map();
+
 function CategoriesScreen() {
   const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const goBack = useAppBack();
   const { width } = useWindowDimensions();
   const { zoneId } = useAppLocation();
-  const [categories, setCategories] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [categories, setCategories] = useState(() => loadedCategories.get(zoneId || "") || []);
+  const [loading, setLoading] = useState(() => !loadedCategories.has(zoneId || ""));
   const [searchQuery, setSearchQuery] = useState("");
   const [focused, setFocused] = useState(false);
   const size = (width - 32 - GAP_X * (COLS - 1)) / COLS;
@@ -80,19 +83,21 @@ function CategoriesScreen() {
     let cancelled = false;
     (async () => {
       try {
-        setLoading(true);
+        const cached = loadedCategories.get(zoneId || "");
+        if (cached) setCategories(cached);
+        setLoading(!cached);
         const res = await getSearchCategories(zoneId ? { zoneId } : {});
         const list = res?.data?.categories || [];
         if (!cancelled && Array.isArray(list)) {
-          setCategories(
-            list.map((cat, idx) => ({
-              id: String(cat?.id || cat?._id || cat?.slug || idx),
-              name: cat?.name || "",
-              slug: cat?.slug || String(cat?.name || "").toLowerCase().replace(/\s+/g, "-"),
-              image: normalizeImageUrl(cat?.image || cat?.imageUrl || "") || FOOD_IMAGES[idx % FOOD_IMAGES.length],
-              type: cat?.type || "",
-            })),
-          );
+          const next = list.map((cat, idx) => ({
+            id: String(cat?.id || cat?._id || cat?.slug || idx),
+            name: cat?.name || "",
+            slug: cat?.slug || String(cat?.name || "").toLowerCase().replace(/\s+/g, "-"),
+            image: normalizeImageUrl(cat?.image || cat?.imageUrl || "") || FOOD_IMAGES[idx % FOOD_IMAGES.length],
+            type: cat?.type || "",
+          }));
+          setCategories(next);
+          if (next.length > 0) loadedCategories.set(zoneId || "", next);
         }
       } catch {
         // web logs and falls through to the empty state

@@ -108,8 +108,25 @@ const DishImage = ({ src, alt, className = "" }) => {
   )
 }
 
+// Loaded restaurants survive leaving and re-opening the page: the skeleton only shows the
+// first time a restaurant is opened, later visits render this copy and refresh behind it.
+const restaurantDetailsCache = new Map()
+let scanAnimationSeen = false
+
+const getAllSectionKeys = (sections = []) => {
+  const keys = new Set()
+  sections.forEach((section, index) => {
+    keys.add(index)
+    if (Array.isArray(section.subsections)) {
+      section.subsections.forEach((_, subIndex) => keys.add(`${index}-${subIndex}`))
+    }
+  })
+  return keys
+}
+
 function RestaurantDetailsContent() {
   const { slug } = useParams()
+  const [cachedDetails] = useState(() => restaurantDetailsCache.get(slug) || null)
   const navigate = useNavigate()
   const goBack = useAppBackNavigation()
   const [searchParams] = useSearchParams()
@@ -151,14 +168,20 @@ function RestaurantDetailsContent() {
   const [showShareModal, setShowShareModal] = useState(false)
   const [sharePayload, setSharePayload] = useState(null)
   const [expandedAddButtons, setExpandedAddButtons] = useState(new Set())
-  const [expandedSections, setExpandedSections] = useState(new Set([0])) // Default: Recommended section is expanded
+  const [expandedSections, setExpandedSections] = useState(() =>
+    cachedDetails ? getAllSectionKeys(cachedDetails.restaurant.menuSections) : new Set([0])
+  ) // Default: Recommended section is expanded
   const [highlightedDishId, setHighlightedDishId] = useState(null)
-  const [loadingMenuItems, setLoadingMenuItems] = useState(true)
-  const [menuUnavailable, setMenuUnavailable] = useState(false)
+  const [loadingMenuItems, setLoadingMenuItems] = useState(!cachedDetails)
+  const [menuUnavailable, setMenuUnavailable] = useState(Boolean(cachedDetails?.menuUnavailable))
   const [selectedMenuCategory, setSelectedMenuCategory] = useState("all")
   const [visibleItemCount, setVisibleItemCount] = useState(20)
   const dishCardRefs = useRef({})
-  const [showScanAnimation, setShowScanAnimation] = useState(true)
+  const [showScanAnimation, setShowScanAnimation] = useState(!scanAnimationSeen && !cachedDetails)
+
+  useEffect(() => {
+    scanAnimationSeen = true
+  }, [])
 
   const getLineItemIdForDish = (item, variant = null) =>
     buildCartLineId(item?.id || item?._id || "", variant?.id || variant?._id || "")
@@ -184,8 +207,8 @@ function RestaurantDetailsContent() {
   })
 
   // Restaurant data state
-  const [restaurant, setRestaurant] = useState(null)
-  const [loadingRestaurant, setLoadingRestaurant] = useState(true)
+  const [restaurant, setRestaurant] = useState(cachedDetails?.restaurant || null)
+  const [loadingRestaurant, setLoadingRestaurant] = useState(!cachedDetails)
   const [restaurantError, setRestaurantError] = useState(null)
   const fetchedRestaurantRef = useRef(false) // Track if restaurant has been fetched for current slug
   const fetchedSlugRef = useRef(null)
@@ -620,7 +643,16 @@ function RestaurantDetailsContent() {
             debugError('? No restaurant ID found! Cannot fetch menu.')
           }
 
-          setRestaurant(transformedRestaurant)
+          // Keep the already loaded menu on screen while the fresh one is fetched.
+          const keptDetails = restaurantDetailsCache.get(slug)
+          setRestaurant(keptDetails
+            ? {
+              ...transformedRestaurant,
+              menuSections: keptDetails.restaurant.menuSections,
+              inventory: keptDetails.restaurant.inventory,
+              outletTimings: transformedRestaurant.outletTimings || keptDetails.restaurant.outletTimings,
+            }
+            : transformedRestaurant)
           fetchedRestaurantRef.current = true // Mark as fetched
           fetchedSlugRef.current = slug
           fetchedZoneIdRef.current = zoneId
@@ -698,8 +730,10 @@ function RestaurantDetailsContent() {
             .map((value) => String(value).trim())
             .filter((value, index, arr) => arr.indexOf(value) === index)
 
-          setLoadingMenuItems(true)
-          setMenuUnavailable(false)
+          if (!keptDetails) {
+            setLoadingMenuItems(true)
+            setMenuUnavailable(false)
+          }
           if (normalizedLookupIds.length > 0) {
             let hasPreviousOrderForRestaurant = false
             if (isModuleAuthenticated('user')) {
@@ -947,16 +981,10 @@ function RestaurantDetailsContent() {
                 setMenuUnavailable(!menuHasItems)
 
                 // Set all sections and subsections as expanded by default
-                const defaultExpandedSections = new Set()
-                finalMenuSections.forEach((section, originalIndex) => {
-                  defaultExpandedSections.add(originalIndex)
-                  if (section.subsections && Array.isArray(section.subsections)) {
-                    section.subsections.forEach((_, subIndex) => {
-                      defaultExpandedSections.add(`${originalIndex}-${subIndex}`)
-                    })
-                  }
-                })
-                setExpandedSections(defaultExpandedSections)
+                // (a background refresh with the same sections keeps what the user collapsed)
+                if (keptDetails?.restaurant.menuSections.length !== finalMenuSections.length) {
+                  setExpandedSections(getAllSectionKeys(finalMenuSections))
+                }
 
                 debugLog('Fetched menu sections with recommended items:', finalMenuSections)
               }
@@ -1091,6 +1119,19 @@ function RestaurantDetailsContent() {
 
     fetchRestaurant()
   }, [slug, zoneId])
+
+  // Remember the page once its menu has loaded (never under another restaurant's slug).
+  useEffect(() => {
+    if (!restaurant || fetchedSlugRef.current !== slug) return
+    if (!restaurant.menuSections?.length && !menuUnavailable) return
+    restaurantDetailsCache.set(slug, {
+      restaurant: {
+        ...restaurant,
+        menuSections: (restaurant.menuSections || []).filter((section) => !section.isSearchResult),
+      },
+      menuUnavailable,
+    })
+  }, [restaurant, menuUnavailable, slug])
 
   // Track previous values to prevent unnecessary recalculations
   const prevCoordsRef = useRef({ userLat: null, userLng: null, restaurantLat: null, restaurantLng: null })
