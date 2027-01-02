@@ -1473,7 +1473,6 @@ availableCashLimit: deliveryman.availableCashLimit || 0,
                     <option value="Bike">Bike / Motorcycle</option>
                     <option value="Scooter">Scooter</option>
                     <option value="Electric Vehicle">Electric Vehicle (EV)</option>
-                    <option value="Cycle">Bicycle</option>
                   </select>
                 </div>
                 <div>

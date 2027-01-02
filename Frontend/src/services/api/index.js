@@ -650,8 +650,8 @@ export const adminAPI = {
   createRestaurant: (body) =>
     adminClient.post("/food/admin/restaurants", body ?? {}),
   /** List delivery zones. Query: limit, page, isActive, search */
-  getZones: (params = {}) =>
-    adminClient.get("/food/admin/zones", { params: { limit: 1000, ...params } }),
+  getZones: (params = {}, config = {}) =>
+    adminClient.get("/food/admin/zones", { params: { limit: 1000, ...params }, ...config }),
   /** Restaurant report (admin). */
   getRestaurantReport: (params = {}) =>
     adminClient.get("/food/admin/reports/restaurants", { params: { page: 1, limit: 1000, ...params } }),

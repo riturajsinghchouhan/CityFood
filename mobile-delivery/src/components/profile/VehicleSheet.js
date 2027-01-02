@@ -1,8 +1,8 @@
-// ProfileDetailsV2 "Vehicle Info" popup: vehicle type (<select> bike/scooter/bicycle/car, shown here
+// ProfileDetailsV2 "Vehicle Info" popup: vehicle type (<select> bike/scooter/car, shown here
 // as an inline option list), name/brand and number (uppercased, A-Z0-9 only), and "Save Changes".
 // deliveryTheme.css forces inputs/selects to a white background with a #e8dee7 border (the 2px
 // bottom border shows) and a 55 % primary border + ring on focus.
-import { Bike, Car, Check, ChevronDown, Plus, QrCode, Truck } from "lucide-react-native";
+import { Car, Check, ChevronDown, Plus, QrCode, Truck } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
 import { alpha } from "../feed/palette";
@@ -14,7 +14,6 @@ import { FOCUS_RING, dvCard } from "./common";
 const TYPES = [
   { value: "bike", label: "Bike" },
   { value: "scooter", label: "Scooter" },
-  { value: "bicycle", label: "Bicycle" },
   { value: "car", label: "Car" },
 ];
 
@@ -24,7 +23,6 @@ const FOCUS_BORDER = mixWithWhite(brand.primary, 0.55);
 function TypeIcon({ type }) {
   const t = String(type || "").toLowerCase();
   if (t.includes("car")) return <Car size={20} color={brand.primary} />;
-  if (t.includes("bicycle")) return <Bike size={20} color={brand.primary} />;
   return <Truck size={20} color={brand.primary} />;
 }
 

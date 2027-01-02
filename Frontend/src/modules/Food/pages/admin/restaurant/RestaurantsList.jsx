@@ -588,7 +588,7 @@ export default function RestaurantsList() {
 
     setLocationEditError("")
     setZonesLoading(true)
-    adminAPI.getZones({ limit: 1000 })
+    adminAPI.getZones({ limit: 1000 }, { skipFranchiseFilter: true })
       .then((res) => setZones(res?.data?.data?.zones || []))
       .catch(() => {
         setZones([])

@@ -25,7 +25,6 @@ const PAN_REGEX = /^[A-Z]{5}[0-9]{4}[A-Z]{1}$/;
 const VEHICLE_TYPES = [
   { value: "bike", label: "Bike" },
   { value: "scooter", label: "Scooter" },
-  { value: "bicycle", label: "Bicycle" },
   { value: "ev", label: "EV" },
 ];
 
@@ -72,15 +71,14 @@ function validate(formData) {
 
   if (!formData.zoneId) e.zoneId = "Please select your service zone";
 
-  const isBicycle = formData.vehicleType === "bicycle";
-  const isEVorBicycle = formData.vehicleType === "ev" || formData.vehicleType === "bicycle";
+  const isEV = formData.vehicleType === "ev";
 
-  if (!isBicycle && !formData.vehicleNumber.trim()) e.vehicleNumber = "Vehicle number is required";
+  if (!formData.vehicleNumber.trim()) e.vehicleNumber = "Vehicle number is required";
   else if (formData.vehicleNumber.trim() && !VEHICLE_REGEX.test(formData.vehicleNumber)) {
     e.vehicleNumber = "Invalid CityFood vehicle number format (e.g., MH12AB1234)";
   }
 
-  if (!isEVorBicycle && !formData.drivingLicenseNumber.trim()) {
+  if (!isEV && !formData.drivingLicenseNumber.trim()) {
     e.drivingLicenseNumber = "Driving License is required for this vehicle type";
   } else if (formData.drivingLicenseNumber.trim() && !DL_REGEX.test(formData.drivingLicenseNumber)) {
     e.drivingLicenseNumber = "Invalid DL format (e.g., MH1220110012345)";
@@ -116,6 +114,8 @@ export default function SignupDetailsScreen() {
       const storedRef = await store.get(REFERRAL_KEY);
       if (cancelled) return;
       const next = { ...BASE, ...(saved && typeof saved === "object" ? saved : {}) };
+      // Bicycle is no longer offered; drafts saved with it fall back to the default.
+      if (next.vehicleType === "bicycle") next.vehicleType = BASE.vehicleType;
       if (paramRef) next.ref = paramRef;
       else if (!next.ref && storedRef) next.ref = String(storedRef);
       setFormData(next);
@@ -218,8 +218,7 @@ export default function SignupDetailsScreen() {
     })
     .filter((o) => o.value);
 
-  const isBicycle = formData.vehicleType === "bicycle";
-  const dlOptional = formData.vehicleType === "ev" || isBicycle;
+  const dlOptional = formData.vehicleType === "ev";
   const submitDisabled =
     isSubmitting ||
     !formData.email ||
@@ -316,7 +315,7 @@ export default function SignupDetailsScreen() {
             </View>
 
             <View>
-              <FieldLabel label="Vehicle Number" required={!isBicycle} suffix={isBicycle ? "(Optional)" : ""} />
+              <FieldLabel label="Vehicle Number" required />
               <TextField
                 {...field("vehicleNumber")}
                 placeholder="e.g., MH12AB1234"

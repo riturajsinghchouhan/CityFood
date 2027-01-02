@@ -166,7 +166,8 @@ function createModuleClient(moduleName) {
       }
 
       // HQ "filter by franchise": scope admin reads on filterable pages to the selected franchise.
-      if (moduleName === "admin" && String(config.method || "get").toLowerCase() === "get") {
+      // Requests that fill an edit form (e.g. zones to assign) opt out with skipFranchiseFilter.
+      if (moduleName === "admin" && !config.skipFranchiseFilter && String(config.method || "get").toLowerCase() === "get") {
         const franchiseId = activeFranchiseFilter();
         if (franchiseId && String(config.url || "").includes("/food/admin/")) {
           config.headers["X-Franchise-Filter"] = franchiseId;

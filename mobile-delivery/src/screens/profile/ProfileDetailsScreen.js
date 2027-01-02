@@ -523,7 +523,9 @@ export default function ProfileDetailsScreen() {
               ) : null
             }
             onEdit={() => {
-              setVehicleInput({ number: vehicleNumber, brand: vehicleBrand, type: vehicleType });
+              // Bicycle is no longer offered; older profiles open on the default type.
+              const type = String(vehicleType).toLowerCase() === "bicycle" ? "bike" : vehicleType;
+              setVehicleInput({ number: vehicleNumber, brand: vehicleBrand, type });
               setShowVehiclePopup(true);
             }}
           />

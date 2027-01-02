@@ -563,7 +563,9 @@ export const ProfileDetailsV2 = () => {
             color="blue"
             badge={!vehicleNumber && <span className="text-[9px] bg-red-50 text-red-500 px-1.5 rounded uppercase font-bold">Missing</span>}
             onEdit={() => {
-              setVehicleInput({ number: vehicleNumber, brand: vehicleBrand, type: vehicleType });
+              // Bicycle is no longer offered; older profiles open on the default type.
+              const type = String(vehicleType).toLowerCase() === "bicycle" ? "bike" : vehicleType;
+              setVehicleInput({ number: vehicleNumber, brand: vehicleBrand, type });
               setShowVehiclePopup(true);
             }}
           />
@@ -747,7 +749,6 @@ export const ProfileDetailsV2 = () => {
                 {(() => {
                   const t = String(vehicleInput.type || "").toLowerCase();
                   if (t.includes("car")) return <Car className="w-5 h-5 text-blue-600" />;
-                  if (t.includes("bicycle")) return <Bike className="w-5 h-5 text-blue-600" />;
                   return <Truck className="w-5 h-5 text-blue-600" />;
                 })()}
               </div>
@@ -760,7 +761,6 @@ export const ProfileDetailsV2 = () => {
                 >
                   <option value="bike">Bike</option>
                   <option value="scooter">Scooter</option>
-                  <option value="bicycle">Bicycle</option>
                   <option value="car">Car</option>
                 </select>
               </div>

@@ -185,7 +185,7 @@ export default function EditRestaurant() {
     let mounted = true
     setZonesLoading(true)
     adminAPI
-      .getZones({ limit: 1000 })
+      .getZones({ limit: 1000 }, { skipFranchiseFilter: true })
       .then((res) => {
         const list =
           res?.data?.data?.zones ||

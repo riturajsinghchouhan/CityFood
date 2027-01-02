@@ -119,7 +119,6 @@ const VEHICLES = [
   { value: "bike", label: "Bike" },
   { value: "scooter", label: "Scooter" },
   { value: "electric", label: "Electric Vehicle" },
-  { value: "bicycle", label: "Bicycle" },
 ]
 
 const EMPTY = { fullName: "", phone: "", city: "", restaurantName: "", vehicleType: "" }

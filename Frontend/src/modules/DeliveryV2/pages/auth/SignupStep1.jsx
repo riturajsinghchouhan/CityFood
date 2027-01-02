@@ -34,7 +34,10 @@ export default function SignupStep1() {
     }
     if (saved) {
       try {
-        return { ...base, ...JSON.parse(saved) }
+        const merged = { ...base, ...JSON.parse(saved) }
+        // Bicycle is no longer offered; drafts saved with it fall back to the default.
+        if (merged.vehicleType === "bicycle") merged.vehicleType = base.vehicleType
+        return merged
       } catch (e) {
         debugError("Error parsing saved details:", e)
       }
@@ -180,16 +183,15 @@ export default function SignupStep1() {
       newErrors.zoneId = "Please select your service zone"
     }
 
-    const isBicycle = formData.vehicleType === "bicycle"
-    const isEVorBicycle = formData.vehicleType === "ev" || formData.vehicleType === "bicycle"
+    const isEV = formData.vehicleType === "ev"
 
-    if (!isBicycle && !formData.vehicleNumber.trim()) {
+    if (!formData.vehicleNumber.trim()) {
       newErrors.vehicleNumber = "Vehicle number is required"
     } else if (formData.vehicleNumber.trim() && !/^[A-Z]{2}[0-9]{1,2}[A-Z]{1,2}[0-9]{4}$/.test(formData.vehicleNumber)) {
       newErrors.vehicleNumber = "Invalid CityFood vehicle number format (e.g., MH12AB1234)"
     }
 
-    if (!isEVorBicycle && !formData.drivingLicenseNumber.trim()) {
+    if (!isEV && !formData.drivingLicenseNumber.trim()) {
       newErrors.drivingLicenseNumber = "Driving License is required for this vehicle type"
     } else if (formData.drivingLicenseNumber.trim() && !/^[A-Z]{2}[0-9]{2}[0-9]{4}[0-9]{7}$/.test(formData.drivingLicenseNumber)) {
       newErrors.drivingLicenseNumber = "Invalid DL format (e.g., MH1220110012345)"
@@ -399,7 +401,6 @@ export default function SignupStep1() {
             >
               <option value="bike">Bike</option>
               <option value="scooter">Scooter</option>
-              <option value="bicycle">Bicycle</option>
               <option value="ev">EV</option>
             </select>
           </div>
@@ -422,7 +423,7 @@ export default function SignupStep1() {
           {/* Vehicle Number */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              Vehicle Number {formData.vehicleType === "bicycle" ? "(Optional)" : <span className="text-red-500">*</span>}
+              Vehicle Number <span className="text-red-500">*</span>
             </label>
             <input
               type="text"
@@ -440,7 +441,7 @@ export default function SignupStep1() {
           {/* Driving License Number */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              Driving License Number {formData.vehicleType === "ev" || formData.vehicleType === "bicycle" ? "(Optional)" : <span className="text-red-500">*</span>}
+              Driving License Number {formData.vehicleType === "ev" ? "(Optional)" : <span className="text-red-500">*</span>}
             </label>
             <input
               type="text"
