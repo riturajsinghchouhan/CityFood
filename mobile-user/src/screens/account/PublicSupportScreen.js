@@ -1,7 +1,10 @@
 // Port of Frontend/src/modules/auth/pages/PublicSupport.jsx (public; no dark variant on web).
 import { router } from "expo-router";
 import { ArrowLeft, Clock, Mail, MessageSquare, Phone, ShieldCheck } from "lucide-react-native";
-import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { useEffect, useState } from "react";
+import { Linking, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { getPage } from "../../api";
+import HtmlContent from "../../components/support/HtmlContent";
 import { FontScope, Screen, Text } from "../../components/ui";
 import { useAppSettings } from "../../context/AppSettingsContext";
 import { goTo } from "../../navigation/back";
@@ -9,22 +12,17 @@ import { tw } from "../../theme/tokens";
 import { ScreenRefreshControl, withScreenRefresh } from "../../components/shell/ScreenRefresh";
 
 const RED = "#DC2626";
-const DEFAULT_EMAIL = "switcheatsofficial@gmail.com";
-const DEFAULT_PHONE = "8919142335";
-const DEFAULT_HOURS = "Merchant support is available from 8 AM to 12 AM, 7 days a week.";
 
 const FAQS = [
   {
-    question: "How to update menu prices?",
-    answer: "You can update prices instantly through the 'Menu Management' section in your portal.",
+    question: "How do I place an order?",
+    answer:
+      "Browse restaurants, add items to your cart, and proceed to checkout. Select your delivery address and payment method, then confirm your order.",
   },
   {
-    question: "Delay in payout settlement?",
-    answer: "Payouts are settled within 48 hours of order completion. Contact support for delays exceeding 3 days.",
-  },
-  {
-    question: "Technical issue with tablet?",
-    answer: "Restart the app and check internet connectivity. If issue persists, call our technical helpline.",
+    question: "Can I modify or cancel my order?",
+    answer:
+      "You can modify or cancel your order within 5 minutes of placing it. After that, please contact support for assistance.",
   },
 ];
 
@@ -61,10 +59,25 @@ function InfoCard({ Icon, title, text }) {
 
 function PublicSupportContent() {
   const { settings: data } = useAppSettings();
+  const { width } = useWindowDimensions();
+  const [page, setPage] = useState(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    getPage("support_user")
+      .then((res) => {
+        if (!cancelled) setPage(res?.data || null);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  // Contact details come only from admin Business Settings; empty ones are not shown.
   const settings = {
-    supportEmail: data?.supportEmail || DEFAULT_EMAIL,
-    supportPhone: data?.supportPhone || DEFAULT_PHONE,
-    supportHours: data?.supportHours || DEFAULT_HOURS,
+    supportEmail: data?.supportEmail || "",
+    supportPhone: data?.supportPhone || "",
+    supportHours: data?.supportHours || "",
   };
   const phoneHref = `tel:${String(settings.supportPhone).replace(/[^0-9+]/g, "")}`;
   const mailHref = `mailto:${settings.supportEmail}`;
@@ -79,30 +92,38 @@ function PublicSupportContent() {
         </Pressable>
         <View>
           <Text style={styles.headerTitle}>Help & Support</Text>
-          <Text style={styles.headerSub}>RESTAURANT PARTNER INFORMATION</Text>
+          <Text style={styles.headerSub}>CUSTOMER INFORMATION</Text>
         </View>
       </View>
 
       <ScrollView refreshControl={<ScreenRefreshControl />} contentContainerStyle={styles.content}>
         <View style={styles.contacts}>
-          <ContactCard
-            Icon={Mail}
-            title="MERCHANT SUPPORT"
-            value={settings.supportEmail}
-            action="EMAIL SUPPORT"
-            onPress={() => open(mailHref)}
-          />
-          <ContactCard
-            Icon={Phone}
-            title="MERCHANT HELPLINE"
-            value={settings.supportPhone}
-            action="INSTANT CALL"
-            onPress={() => open(phoneHref)}
-          />
+          {settings.supportEmail ? (
+            <ContactCard
+              Icon={Mail}
+              title="CUSTOMER SUPPORT"
+              value={settings.supportEmail}
+              action="EMAIL SUPPORT"
+              onPress={() => open(mailHref)}
+            />
+          ) : null}
+          {settings.supportPhone ? (
+            <ContactCard
+              Icon={Phone}
+              title="CUSTOMER HELPLINE"
+              value={settings.supportPhone}
+              action="INSTANT CALL"
+              onPress={() => open(phoneHref)}
+            />
+          ) : null}
         </View>
 
         <View style={styles.faqSection}>
-          <Text style={styles.faqHeading}>Merchant FAQs</Text>
+          <Text style={styles.faqHeading}>{page?.content ? page.title || "Help & Support" : "Customer FAQs"}</Text>
+          {/* Admin-managed content replaces the default FAQs. */}
+          {page?.content ? (
+            <HtmlContent html={page.content} width={width - 32} isDark={false} linkColor={RED} />
+          ) : (
           <View style={styles.faqList}>
             {FAQS.map((faq) => (
               <View key={faq.question} style={styles.faqRow}>
@@ -116,10 +137,11 @@ function PublicSupportContent() {
               </View>
             ))}
           </View>
+          )}
         </View>
 
         <View style={styles.infoList}>
-          <InfoCard Icon={Clock} title="BUSINESS HOURS" text={settings.supportHours} />
+          {settings.supportHours ? <InfoCard Icon={Clock} title="BUSINESS HOURS" text={settings.supportHours} /> : null}
           <InfoCard
             Icon={ShieldCheck}
             title="SECURE SUPPORT"
@@ -128,8 +150,7 @@ function PublicSupportContent() {
         </View>
 
         <View style={styles.footer}>
-          <Text style={[styles.footerText, styles.mb4]}>LAST UPDATED: JUNE 2, 2026</Text>
-          <Text style={styles.footerText}>© 2026 SWITCHEATS. ALL RIGHTS RESERVED.</Text>
+          <Text style={styles.footerText}>{`© ${new Date().getFullYear()} ${String(data?.companyName || "CityFood").toUpperCase()}. ALL RIGHTS RESERVED.`}</Text>
         </View>
       </ScrollView>
     </Screen>
@@ -201,7 +222,6 @@ const styles = StyleSheet.create({
   infoText: { fontSize: 11, color: tw.gray500, lineHeight: 18 },
   footer: { alignItems: "center", paddingBottom: 32 },
   footerText: { fontSize: 9, fontWeight: "700", color: tw.gray400, letterSpacing: 0.9, textAlign: "center" },
-  mb4: { marginBottom: 4 },
 });
 
 // The web public support page renders in Inter.

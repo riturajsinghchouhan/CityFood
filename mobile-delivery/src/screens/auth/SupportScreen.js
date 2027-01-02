@@ -1,19 +1,17 @@
 // help/PublicSupportV2 (/support): static "Help & Support" for riders, reachable logged out from
-// SignIn. The web hard-codes support@thetuggo.com / +91 9917675609 (a stale brand); here the email
-// and phone come from the admin business settings (supportEmail / supportPhone), falling back to
-// the web's values when those are empty. Back is navigate(-1).
+// SignIn. Email, phone and hours come from the admin business settings (supportEmail / supportPhone /
+// supportHours); empty ones are not shown. Back is navigate(-1).
 import { Clock, Mail, MessageSquare, Phone, ArrowLeft } from "lucide-react-native";
 import { useEffect, useState } from "react";
-import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { getBusinessSettings } from "../../api";
+import { Linking, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
+import { getBusinessSettings, getPage } from "../../api";
+import HtmlContent from "../../components/content/HtmlContent";
 import { Screen, Text } from "../../components/ui";
 import { useAppBack } from "../../navigation/back";
 import { shadow, tw } from "../../theme/tokens";
 
 const NAVY = "#1A2642";
 const RED = "#E53935";
-const WEB_EMAIL = "support@thetuggo.com";
-const WEB_PHONE = "9917675609";
 
 const FAQS = [
   {
@@ -30,7 +28,7 @@ const FAQS = [
   },
 ];
 
-// "9917675609" -> "tel:+919917675609" (the web's link); other formats are dialled as given.
+// A bare 10-digit number gets the +91 prefix; other formats are dialled as given.
 function telHref(phone) {
   const digits = String(phone).replace(/[^\d+]/g, "");
   if (/^\d{10}$/.test(digits)) return `tel:+91${digits}`;
@@ -54,7 +52,21 @@ function ContactCard({ icon: Icon, title, value, action, onPress }) {
 
 export default function SupportScreen() {
   const goBack = useAppBack();
-  const [contact, setContact] = useState({ email: WEB_EMAIL, phone: WEB_PHONE });
+  const { width } = useWindowDimensions();
+  const [page, setPage] = useState(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    getPage("support_delivery")
+      .then((res) => {
+        if (!cancelled) setPage(res?.data || null);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  const [contact, setContact] = useState({ email: "", phone: "", hours: "" });
 
   useEffect(() => {
     let cancelled = false;
@@ -63,9 +75,8 @@ export default function SupportScreen() {
         const s = res?.data || {};
         const email = typeof s.supportEmail === "string" ? s.supportEmail.trim() : "";
         const phone = typeof s.supportPhone === "string" ? s.supportPhone.trim() : "";
-        if (!cancelled && (email || phone)) {
-          setContact({ email: email || WEB_EMAIL, phone: phone || WEB_PHONE });
-        }
+        const hours = typeof s.supportHours === "string" ? s.supportHours.trim() : "";
+        if (!cancelled) setContact({ email, phone, hours });
       })
       .catch(() => {});
     return () => {
@@ -88,25 +99,35 @@ export default function SupportScreen() {
       </View>
 
       <ScrollView style={styles.fill} contentContainerStyle={styles.body}>
-        <ContactCard
-          icon={Mail}
-          title="DELIVERY SUPPORT"
-          value={contact.email}
-          action="EMAIL SUPPORT"
-          onPress={() => Linking.openURL(`mailto:${contact.email}`).catch(() => {})}
-        />
-        <ContactCard
-          icon={Phone}
-          title="DELIVERY HELPLINE"
-          value={contact.phone}
-          action="INSTANT CALL"
-          onPress={() => Linking.openURL(telHref(contact.phone)).catch(() => {})}
-        />
+        {contact.email ? (
+          <ContactCard
+            icon={Mail}
+            title="DELIVERY SUPPORT"
+            value={contact.email}
+            action="EMAIL SUPPORT"
+            onPress={() => Linking.openURL(`mailto:${contact.email}`).catch(() => {})}
+          />
+        ) : null}
+        {contact.phone ? (
+          <ContactCard
+            icon={Phone}
+            title="DELIVERY HELPLINE"
+            value={contact.phone}
+            action="INSTANT CALL"
+            onPress={() => Linking.openURL(telHref(contact.phone)).catch(() => {})}
+          />
+        ) : null}
 
         <View style={styles.faqSection}>
           <Text heading style={styles.faqHeading}>
-            Delivery FAQs
+            {page?.content ? page.title || "Help & Support" : "Delivery FAQs"}
           </Text>
+          {/* Admin-managed content replaces the default FAQs. */}
+          {page?.content ? (
+            <View style={styles.cms}>
+              <HtmlContent html={page.content} width={width - 40} />
+            </View>
+          ) : (
           <View style={styles.faqList}>
             {FAQS.map((item) => (
               <View key={item.q} style={styles.faqRow}>
@@ -120,17 +141,20 @@ export default function SupportScreen() {
               </View>
             ))}
           </View>
+          )}
         </View>
 
-        <View style={[styles.hours, shadow.sm]}>
-          <Clock size={20} color={RED} strokeWidth={2} style={styles.faqIcon} />
-          <View style={styles.fill}>
-            <Text heading style={styles.hoursTitle}>
-              BUSINESS HOURS
-            </Text>
-            <Text style={styles.faqA}>Delivery support is available from 8 AM to 12 AM, 7 days a week.</Text>
+        {contact.hours ? (
+          <View style={[styles.hours, shadow.sm]}>
+            <Clock size={20} color={RED} strokeWidth={2} style={styles.faqIcon} />
+            <View style={styles.fill}>
+              <Text heading style={styles.hoursTitle}>
+                BUSINESS HOURS
+              </Text>
+              <Text style={styles.faqA}>{contact.hours}</Text>
+            </View>
           </View>
-        </View>
+        ) : null}
       </ScrollView>
     </Screen>
   );
@@ -173,6 +197,7 @@ const styles = StyleSheet.create({
   cardAction: { fontSize: 11, lineHeight: 16, fontWeight: "700", color: RED, letterSpacing: 0.55 },
   faqSection: { marginTop: 16 },
   faqHeading: { fontSize: 18, lineHeight: 28, fontWeight: "700", color: NAVY, marginBottom: 20, paddingHorizontal: 4 },
+  cms: { paddingHorizontal: 4 },
   faqList: { gap: 24, paddingHorizontal: 4 },
   faqRow: { flexDirection: "row", gap: 16 },
   faqIcon: { marginTop: 2 },

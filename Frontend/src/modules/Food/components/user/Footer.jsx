@@ -1,13 +1,28 @@
+import { useEffect, useState } from "react"
 import { Link } from "react-router-dom"
 import { Facebook, Twitter, Instagram, Mail, Phone, MapPin, Heart } from "lucide-react"
 import { useCompanyName } from "@food/hooks/useCompanyName"
 import { useAppLogo } from "@food/hooks/useAppLogo"
+import { loadBusinessSettings, getCachedSettings } from "@food/utils/businessSettings"
 
 export default function Footer() {
   const companyName = useCompanyName()
   const currentYear = new Date().getFullYear()
   const logoUrl = useAppLogo('user_app')
   const brandInitial = (companyName || 'T').charAt(0).toUpperCase()
+
+  // Contact details come only from admin Business Settings; empty ones are not shown.
+  const [settings, setSettings] = useState(() => getCachedSettings())
+
+  useEffect(() => {
+    let cancelled = false
+    loadBusinessSettings()
+      .then((data) => {
+        if (!cancelled && data) setSettings(data)
+      })
+      .catch(() => {})
+    return () => { cancelled = true }
+  }, [])
 
   const footerLinks = {
     company: [
@@ -72,18 +87,24 @@ export default function Footer() {
             </div>
 
             <div className="space-y-2">
+              {settings?.supportPhone && (
               <div className="flex items-center gap-2 text-slate-300 text-sm">
                 <Phone className="h-4 w-4" />
-                <span>+1 (555) 123-4567</span>
+                <span>{settings.supportPhone}</span>
               </div>
+              )}
+              {settings?.supportEmail && (
               <div className="flex items-center gap-2 text-slate-300 text-sm">
                 <Mail className="h-4 w-4" />
-                <span>support@{companyName.toLowerCase().replace(/\s+/g, '')}.com</span>
+                <span>{settings.supportEmail}</span>
               </div>
+              )}
+              {settings?.address && (
               <div className="flex items-center gap-2 text-slate-300 text-sm">
                 <MapPin className="h-4 w-4" />
-                <span>New York, NY</span>
+                <span>{settings.address}</span>
               </div>
+              )}
             </div>
 
             <div className="flex items-center gap-4 pt-2">

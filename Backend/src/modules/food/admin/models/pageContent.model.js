@@ -61,7 +61,8 @@ const pageContentSchema = new mongoose.Schema(
             enum: [
                 'terms', 'terms_user', 'terms_restaurant', 'terms_delivery',
                 'privacy', 'privacy_user', 'privacy_restaurant', 'privacy_delivery',
-                'refund', 'shipping', 'cancellation', 'about', 'support'
+                'refund', 'shipping', 'cancellation', 'about', 'support',
+                'support_user', 'support_restaurant', 'support_delivery'
             ]
         },
         legal: { type: legalPageSchema, default: undefined },

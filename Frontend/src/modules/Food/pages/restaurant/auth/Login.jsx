@@ -7,8 +7,6 @@ import {
   Loader2,
   CheckCircle2,
   X,
-  Phone,
-  MessageCircle,
   HelpCircle,
   Sparkles
 } from "lucide-react"
@@ -248,37 +246,6 @@ export default function RestaurantLogin() {
           </DialogHeader>
 
           <div className="p-5 space-y-4 max-h-[75vh] overflow-y-auto text-xs">
-            {/* Direct Helpline Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <a
-                href="tel:18008894567"
-                className="p-3 rounded-2xl bg-gray-50 hover:bg-gray-100 border border-gray-100 transition-colors flex items-center gap-2.5"
-              >
-                <div className="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center shrink-0">
-                  <Phone className="w-4 h-4" />
-                </div>
-                <div>
-                  <p className="font-bold text-gray-900 text-xs">Partner Helpline</p>
-                  <p className="text-[11px] text-gray-500">1800-889-4567</p>
-                </div>
-              </a>
-
-              <a
-                href="https://wa.me/919876543210"
-                target="_blank"
-                rel="noreferrer"
-                className="p-3 rounded-2xl bg-gray-50 hover:bg-gray-100 border border-gray-100 transition-colors flex items-center gap-2.5"
-              >
-                <div className="w-8 h-8 rounded-xl bg-[#25D366]/10 text-[#25D366] flex items-center justify-center shrink-0">
-                  <MessageCircle className="w-4 h-4" />
-                </div>
-                <div>
-                  <p className="font-bold text-gray-900 text-xs">WhatsApp Help</p>
-                  <p className="text-[11px] text-gray-500">Instant Chat</p>
-                </div>
-              </a>
-            </div>
-
             {/* Quick Demo Credentials Info */}
             <div className="p-3 rounded-2xl bg-red-50/80 border border-red-100 space-y-1">
               <div className="flex items-center gap-1.5 text-[#D3122A] font-bold text-xs">

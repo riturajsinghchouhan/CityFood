@@ -2202,6 +2202,7 @@ export const heroBannerAPI = createStubAPI();
 export const publicAPI = {
   getPrivacy: (key = "privacy") => userClient.get(`/food/pages/${key}`),
   getTerms: (key = "terms") => userClient.get(`/food/pages/${key}`),
+  getSupport: (role = "user") => userClient.get(`/food/pages/support_${role}`),
   getBusinessSettings: () => apiClient.get("/food/admin/business-settings/public"),
 };
 

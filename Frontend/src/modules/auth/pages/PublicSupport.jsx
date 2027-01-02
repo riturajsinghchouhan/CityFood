@@ -9,15 +9,53 @@ import {
   ShieldCheck
 } from "lucide-react"
 import AnimatedPage from "@food/components/user/AnimatedPage"
-import { adminAPI } from "@food/api"
+import { adminAPI, publicAPI } from "@food/api"
 
-export default function PublicSupport() {
+const ROLE_COPY = {
+  user: {
+    subtitle: "Customer Information",
+    support: "Customer Support",
+    helpline: "Customer Helpline",
+    faqTitle: "Customer FAQs",
+    faqs: [
+      {
+        question: "How do I place an order?",
+        answer: "Browse restaurants, add items to your cart, and proceed to checkout. Select your delivery address and payment method, then confirm your order."
+      },
+      {
+        question: "Can I modify or cancel my order?",
+        answer: "You can modify or cancel your order within 5 minutes of placing it. After that, please contact support for assistance."
+      }
+    ]
+  },
+  restaurant: {
+    subtitle: "Restaurant Partner Information",
+    support: "Merchant Support",
+    helpline: "Merchant Helpline",
+    faqTitle: "Merchant FAQs",
+    faqs: [
+      {
+        question: "How to update menu prices?",
+        answer: "You can update prices instantly through the 'Menu Management' section in your portal."
+      },
+      {
+        question: "Delay in payout settlement?",
+        answer: "Payouts are settled within 48 hours of order completion. Contact support for delays exceeding 3 days."
+      },
+      {
+        question: "Technical issue with tablet?",
+        answer: "Restart the app and check internet connectivity. If issue persists, call our technical helpline."
+      }
+    ]
+  }
+}
+
+// role: whose admin-managed support content to show ("user" | "restaurant")
+export default function PublicSupport({ role = "user" }) {
   const navigate = useNavigate()
-  const [settings, setSettings] = useState({
-    supportEmail: "switcheatsofficial@gmail.com",
-    supportPhone: "8919142335",
-    supportHours: "Merchant support is available from 8 AM to 12 AM, 7 days a week."
-  })
+  const copy = ROLE_COPY[role] || ROLE_COPY.user
+  // Contact details come only from admin Business Settings; empty ones are not shown.
+  const [settings, setSettings] = useState({ supportEmail: "", supportPhone: "", supportHours: "", companyName: "" })
 
   useEffect(() => {
     adminAPI.getPublicBusinessSettings()
@@ -25,29 +63,27 @@ export default function PublicSupport() {
         const data = res?.data?.data || res?.data
         if (data) {
           setSettings({
-            supportEmail: data.supportEmail || "switcheatsofficial@gmail.com",
-            supportPhone: data.supportPhone || "8919142335",
-            supportHours: data.supportHours || "Merchant support is available from 8 AM to 12 AM, 7 days a week."
+            supportEmail: data.supportEmail || "",
+            supportPhone: data.supportPhone || "",
+            supportHours: data.supportHours || "",
+            companyName: data.companyName || ""
           })
         }
       })
       .catch(() => null)
   }, [])
 
-  const faqs = [
-    {
-      question: "How to update menu prices?",
-      answer: "You can update prices instantly through the 'Menu Management' section in your portal."
-    },
-    {
-      question: "Delay in payout settlement?",
-      answer: "Payouts are settled within 48 hours of order completion. Contact support for delays exceeding 3 days."
-    },
-    {
-      question: "Technical issue with tablet?",
-      answer: "Restart the app and check internet connectivity. If issue persists, call our technical helpline."
-    }
-  ]
+  const [page, setPage] = useState(null)
+
+  useEffect(() => {
+    let cancelled = false
+    publicAPI.getSupport(role)
+      .then(res => {
+        if (!cancelled) setPage(res?.data?.data || null)
+      })
+      .catch(() => null)
+    return () => { cancelled = true }
+  }, [role])
 
   return (
     <AnimatedPage className="min-h-screen bg-[#F8F9FA] font-['Inter',sans-serif]">
@@ -58,7 +94,7 @@ export default function PublicSupport() {
         </button>
         <div>
           <h1 className="text-[17px] font-bold text-gray-900 leading-tight">Help & Support</h1>
-          <p className="text-[10px] font-bold text-gray-400 tracking-wider uppercase mt-0.5">Restaurant Partner Information</p>
+          <p className="text-[10px] font-bold text-gray-400 tracking-wider uppercase mt-0.5">{copy.subtitle}</p>
         </div>
       </div>
 
@@ -68,11 +104,12 @@ export default function PublicSupport() {
         <div className="space-y-4 mb-8">
           
           {/* Email Support Card */}
+          {settings.supportEmail && (
           <div className="bg-white rounded-2xl p-6 flex flex-col items-center text-center shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)] border border-gray-50">
             <div className="w-12 h-12 border-2 border-[#DC2626] rounded-xl flex items-center justify-center mb-4 bg-red-50/50">
               <Mail className="h-5 w-5 text-[#DC2626]" />
             </div>
-            <h3 className="text-[11px] font-bold text-gray-900 uppercase tracking-widest mb-2">Merchant Support</h3>
+            <h3 className="text-[11px] font-bold text-gray-900 uppercase tracking-widest mb-2">{copy.support}</h3>
             <a href={`mailto:${settings.supportEmail}`} className="text-[13px] font-medium text-gray-600 hover:text-[#DC2626] transition-colors mb-3">
               {settings.supportEmail}
             </a>
@@ -80,13 +117,15 @@ export default function PublicSupport() {
               Email Support
             </a>
           </div>
+          )}
 
           {/* Phone Support Card */}
+          {settings.supportPhone && (
           <div className="bg-white rounded-2xl p-6 flex flex-col items-center text-center shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)] border border-gray-50">
             <div className="w-12 h-12 border-2 border-[#DC2626] rounded-xl flex items-center justify-center mb-4 bg-red-50/50">
               <Phone className="h-5 w-5 text-[#DC2626]" />
             </div>
-            <h3 className="text-[11px] font-bold text-gray-900 uppercase tracking-widest mb-2">Merchant Helpline</h3>
+            <h3 className="text-[11px] font-bold text-gray-900 uppercase tracking-widest mb-2">{copy.helpline}</h3>
             <a href={`tel:${settings.supportPhone?.replace(/[^0-9+]/g, '')}`} className="text-[13px] font-medium text-gray-600 hover:text-[#DC2626] transition-colors mb-3">
               {settings.supportPhone}
             </a>
@@ -94,16 +133,26 @@ export default function PublicSupport() {
               Instant Call
             </a>
           </div>
+          )}
 
         </div>
 
 
 
-        {/* FAQs */}
+        {/* Admin-managed content replaces the default FAQs */}
+        {page?.content ? (
         <div className="mb-8">
-          <h2 className="text-[17px] font-bold text-gray-900 mb-6">Merchant FAQs</h2>
+          <h2 className="text-[17px] font-bold text-gray-900 mb-4">{page.title || "Help & Support"}</h2>
+          <div
+            className="prose prose-sm max-w-none text-gray-600 break-words"
+            dangerouslySetInnerHTML={{ __html: page.content }}
+          />
+        </div>
+        ) : (
+        <div className="mb-8">
+          <h2 className="text-[17px] font-bold text-gray-900 mb-6">{copy.faqTitle}</h2>
           <div className="space-y-6">
-            {faqs.map((faq, index) => (
+            {copy.faqs.map((faq, index) => (
               <div key={index} className="flex gap-3">
                 <div className="flex-shrink-0 mt-0.5">
                   <MessageSquare className="h-[18px] w-[18px] text-[#DC2626]" />
@@ -116,10 +165,12 @@ export default function PublicSupport() {
             ))}
           </div>
         </div>
+        )}
 
         {/* Info Cards */}
         <div className="space-y-3 mb-12">
           
+          {settings.supportHours && (
           <div className="bg-white rounded-xl p-4 flex gap-4 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)] border border-gray-50">
             <div className="flex-shrink-0 mt-0.5">
               <Clock className="h-[18px] w-[18px] text-[#DC2626]" />
@@ -129,6 +180,7 @@ export default function PublicSupport() {
               <p className="text-[11px] text-gray-500 leading-relaxed">{settings.supportHours}</p>
             </div>
           </div>
+          )}
 
           <div className="bg-white rounded-xl p-4 flex gap-4 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)] border border-gray-50">
             <div className="flex-shrink-0 mt-0.5">
@@ -144,8 +196,7 @@ export default function PublicSupport() {
 
         {/* Footer */}
         <div className="text-center pb-8">
-          <p className="text-[9px] font-bold text-gray-400 tracking-widest uppercase mb-1">Last Updated: June 2, 2026</p>
-          <p className="text-[9px] font-bold text-gray-400 tracking-widest uppercase">&copy; 2026 Switcheats. All Rights Reserved.</p>
+          <p className="text-[9px] font-bold text-gray-400 tracking-widest uppercase">&copy; {new Date().getFullYear()} {settings.companyName || "CityFood"}. All Rights Reserved.</p>
         </div>
 
       </div>

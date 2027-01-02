@@ -22,6 +22,7 @@ import FadeIn from "../../components/support/FadeIn";
 import { c, webVars } from "../../components/support/palette";
 import WarmGradient from "../../components/support/WarmGradient";
 import { Button, Card, Input, Screen, Text } from "../../components/ui";
+import { useAppSettings } from "../../context/AppSettingsContext";
 import { goTo } from "../../navigation/back";
 import { useTheme } from "../../theme/ThemeContext";
 import { shadow } from "../../theme/tokens";
@@ -212,6 +213,10 @@ const helpCategories = [
 ];
 
 function HelpScreen() {
+  // Contact details come only from admin Business Settings; empty ones are not shown.
+  const { settings } = useAppSettings();
+  const supportEmail = settings?.supportEmail || "";
+  const supportPhone = settings?.supportPhone || "";
   const { colors, isDark } = useTheme();
   const v = webVars(isDark);
   const insets = useSafeAreaInsets();
@@ -402,22 +407,22 @@ function HelpScreen() {
                 </View>
                 <View style={styles.stillBody}>
                   <View style={styles.contactList}>
-                    {contact(
+                    {supportPhone ? contact(
                       Phone,
                       "Phone Support",
                       "Call us anytime",
-                      <Pressable onPress={() => Linking.openURL("tel:+1-800-123-4567").catch(() => {})}>
-                        <Text style={[styles.contactLink, { color: colors.primary }]}>+1 (800) 123-4567</Text>
+                      <Pressable onPress={() => Linking.openURL(`tel:${supportPhone.replace(/[^0-9+]/g, "")}`).catch(() => {})}>
+                        <Text style={[styles.contactLink, { color: colors.primary }]}>{supportPhone}</Text>
                       </Pressable>,
-                    )}
-                    {contact(
+                    ) : null}
+                    {supportEmail ? contact(
                       Mail,
                       "Email Support",
                       "We'll respond within 24 hours",
-                      <Pressable onPress={() => Linking.openURL("mailto:support@tuggo.com").catch(() => {})}>
-                        <Text style={[styles.contactLink, { color: colors.primary }]}>support@tuggo.com</Text>
+                      <Pressable onPress={() => Linking.openURL(`mailto:${supportEmail}`).catch(() => {})}>
+                        <Text style={[styles.contactLink, { color: colors.primary }]}>{supportEmail}</Text>
                       </Pressable>,
-                    )}
+                    ) : null}
                     {contact(
                       MessageCircle,
                       "Live Chat",

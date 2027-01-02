@@ -70,7 +70,7 @@ export default function RestaurantRouter() {
 
           {/* Unprotected Static/Onboarding Routes */}
           <Route path="onboarding" element={<RestaurantOnboarding />} />
-          <Route path="support" element={<PublicSupport />} />
+          <Route path="support" element={<PublicSupport role="restaurant" />} />
           <Route path="privacy" element={<PrivacyPolicyPage />} />
           <Route path="terms" element={<TermsAndConditionsPage />} />
           <Route path="profile/privacy" element={<PrivacyPolicyPage />} />

@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react"
 import { useParams, Link, useNavigate } from "react-router-dom"
 import {
   ArrowLeft,
@@ -22,6 +23,7 @@ import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@food
 import { Button } from "@food/components/ui/button"
 import { Badge } from "@food/components/ui/badge"
 import { useOrders } from "@food/context/OrdersContext"
+import { publicAPI } from "@food/api"
 
 const commonIssues = [
   {
@@ -123,6 +125,20 @@ const commonIssues = [
 ]
 
 export default function OrderHelp() {
+  // Contact details come only from admin Business Settings; empty ones are not shown.
+  const [support, setSupport] = useState({ email: "", phone: "" })
+
+  useEffect(() => {
+    let cancelled = false
+    publicAPI.getBusinessSettings()
+      .then((res) => {
+        const s = res?.data?.data
+        if (!cancelled && s) setSupport({ email: s.supportEmail || "", phone: s.supportPhone || "" })
+      })
+      .catch(() => {})
+    return () => { cancelled = true }
+  }, [])
+
   const { orderId } = useParams()
   const navigate = useNavigate()
   const { getOrderById } = useOrders()
@@ -407,6 +423,7 @@ export default function OrderHelp() {
             </CardHeader>
             <CardContent className="space-y-4 md:space-y-5 lg:space-y-6 p-4 md:p-5 lg:p-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-5 lg:gap-6">
+                {support.phone && (
                 <div className="flex items-start gap-3 p-4 bg-muted/50 rounded-lg">
                   <div className="p-2 bg-orange-100 rounded-lg">
                     <Phone className="h-5 w-5 text-primary" />
@@ -417,13 +434,15 @@ export default function OrderHelp() {
                       Mention order {order.id}
                     </p>
                     <a
-                      href="tel:+1-800-123-4567"
+                      href={`tel:${support.phone.replace(/[^0-9+]/g, "")}`}
                       className="text-sm text-primary hover:underline font-medium"
                     >
-                      +1 (800) 123-4567
+                      {support.phone}
                     </a>
                   </div>
                 </div>
+                )}
+                {support.email && (
                 <div className="flex items-start gap-3 p-4 bg-muted/50 rounded-lg">
                   <div className="p-2 bg-orange-100 rounded-lg">
                     <Mail className="h-5 w-5 text-primary" />
@@ -434,13 +453,14 @@ export default function OrderHelp() {
                       Include order {order.id} in subject
                     </p>
                     <a
-                      href={`mailto:support@tuggo.com?subject=Help with Order ${order.id}`}
+                      href={`mailto:${support.email}?subject=Help with Order ${order.id}`}
                       className="text-sm text-primary hover:underline font-medium"
                     >
-                      support@tuggo.com
+                      {support.email}
                     </a>
                   </div>
                 </div>
+                )}
               </div>
               <div className="pt-4 border-t">
                 <Button

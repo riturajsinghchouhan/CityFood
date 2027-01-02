@@ -187,11 +187,8 @@ const helpCategories = [
   }
 ]
 
-const DEFAULT_SUPPORT = {
-  supportEmail: "support@cityfood.co.in",
-  supportPhone: "+91 1234567890",
-  supportHours: "24/7 Availability"
-}
+// Filled from admin Business Settings; empty contacts are not shown.
+const DEFAULT_SUPPORT = { supportEmail: "", supportPhone: "", supportHours: "" }
 
 export default function Help() {
   const [searchQuery, setSearchQuery] = useState("")
@@ -303,6 +300,7 @@ export default function Help() {
                 </CardContent>
               </Link>
             )}
+            {support.supportEmail && (
             <a href={`mailto:${support.supportEmail}`}>
               <CardContent className="p-4 md:p-5 lg:p-6">
                 <div className="flex items-center gap-3 md:gap-4">
@@ -316,6 +314,7 @@ export default function Help() {
                 </div>
               </CardContent>
             </a>
+            )}
           </div>
         </ScrollReveal>
 
@@ -419,6 +418,7 @@ export default function Help() {
             </CardHeader>
             <CardContent className="space-y-4 md:space-y-5 lg:space-y-6 p-4 md:p-5 lg:p-6">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-5 lg:gap-6">
+                {support.supportPhone && (
                 <div className="flex items-start gap-3 p-4 bg-white rounded-lg">
                   <div className="p-2 bg-orange-100 rounded-lg">
                     <Phone className="h-5 w-5 text-primary" />
@@ -436,6 +436,8 @@ export default function Help() {
                     </a>
                   </div>
                 </div>
+                )}
+                {support.supportEmail && (
                 <div className="flex items-start gap-3 p-4 bg-white rounded-lg">
                   <div className="p-2 bg-orange-100 rounded-lg">
                     <Mail className="h-5 w-5 text-primary" />
@@ -453,6 +455,8 @@ export default function Help() {
                     </a>
                   </div>
                 </div>
+                )}
+                {(isSignedIn || support.supportHours) && (
                 <div className="flex items-start gap-3 p-4 bg-white rounded-lg">
                   <div className="p-2 bg-orange-100 rounded-lg">
                     {isSignedIn ? (
@@ -483,6 +487,7 @@ export default function Help() {
                     )}
                   </div>
                 </div>
+                )}
               </div>
               <div className="pt-4 border-t">
                 <p className="text-sm text-muted-foreground mb-3">
