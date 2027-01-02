@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect } from "react"
-import { Search, Filter, Eye, Check, X, Package, ArrowUpDown, FileText, FileSpreadsheet, Loader2, Download, ExternalLink, Calendar, MapPin, CreditCard, User, Mail, Phone, Bike, FileCheck } from "lucide-react"
+import { Search, Filter, Eye, Check, X, Package, ArrowUpDown, FileText, FileSpreadsheet, Loader2, RotateCcw, Download, ExternalLink, Calendar, MapPin, CreditCard, User, Mail, Phone, Bike, FileCheck } from "lucide-react"
 import { adminAPI } from "@food/api"
 import { toast } from "sonner"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@food/components/ui/dialog"
@@ -155,6 +155,9 @@ export default function JoinRequest() {
     return result
   }, [requests, filters])
 
+  // Recovering a rejected partner re-approves them; the API also clears the old rejection reason
+  const isRecovering = activeTab === "denied"
+
   const handleApprove = (request) => {
     setSelectedRequest(request)
     setIsApproveOpen(true)
@@ -173,11 +176,15 @@ export default function JoinRequest() {
       setIsApproveOpen(false)
       setSelectedRequest(null)
       
-      toast.success(`Successfully approved ${selectedRequest.name}'s join request!`)
+      toast.success(
+        isRecovering
+          ? `${selectedRequest.name} has been recovered and added back as a delivery partner!`
+          : `Successfully approved ${selectedRequest.name}'s join request!`
+      )
     } catch (err) {
       debugError("Error approving request:", err)
       const msg = err.response?.data?.message ?? err.response?.data?.error ?? err?.message
-      toast.error(msg || "Failed to approve request. Please try again.")
+      toast.error(msg || `Failed to ${isRecovering ? "recover delivery partner" : "approve request"}. Please try again.`)
     } finally {
       setProcessing(false)
     }
@@ -516,6 +523,17 @@ export default function JoinRequest() {
                                 </button>
                               </>
                             )}
+                            {activeTab === "denied" && (
+                              <button
+                                onClick={() => handleApprove(request)}
+                                disabled={processing}
+                                className="px-2.5 py-1.5 rounded bg-green-50 text-green-600 hover:bg-green-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1 text-xs font-semibold"
+                                title="Recover and add back as delivery partner"
+                              >
+                                <RotateCcw className="w-4 h-4" />
+                                Recover
+                              </button>
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -532,12 +550,19 @@ export default function JoinRequest() {
       <Dialog open={isApproveOpen} onOpenChange={setIsApproveOpen}>
         <DialogContent className="max-w-md bg-white p-0 opacity-0 data-[state=open]:opacity-100 data-[state=closed]:opacity-0 transition-opacity duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0 data-[state=open]:scale-100 data-[state=closed]:scale-100">
           <DialogHeader className="px-6 pt-6 pb-4">
-            <DialogTitle>Approve Request</DialogTitle>
+            <DialogTitle>{isRecovering ? "Recover Delivery Partner" : "Approve Request"}</DialogTitle>
           </DialogHeader>
           <div className="px-6 pb-6">
             <p className="text-sm text-slate-700">
-              Are you sure you want to approve "{selectedRequest?.name}"'s join request?
+              {isRecovering
+                ? `Are you sure you want to recover "${selectedRequest?.name}"? They will be approved and can start delivering again.`
+                : `Are you sure you want to approve "${selectedRequest?.name}"'s join request?`}
             </p>
+            {isRecovering && selectedRequest?.rejectionReason && (
+              <p className="mt-3 text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg p-3">
+                Rejected earlier for: {selectedRequest.rejectionReason}
+              </p>
+            )}
           </div>
           <DialogFooter className="px-6 pb-6">
             <button
@@ -553,7 +578,7 @@ export default function JoinRequest() {
               className="px-4 py-2 text-sm font-medium rounded-lg bg-green-600 text-white hover:bg-green-700 transition-all shadow-md disabled:opacity-50 flex items-center gap-2"
             >
               {processing && <Loader2 className="w-4 h-4 animate-spin" />}
-              Approve
+              {isRecovering ? "Recover" : "Approve"}
             </button>
           </DialogFooter>
         </DialogContent>
