@@ -5,6 +5,15 @@ import { adminAPI, restaurantAPI, uploadAPI } from "@food/api"
 import { clearModuleAuth } from "@food/utils/auth"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@food/components/ui/dropdown-menu"
 import { exportRestaurantsToPDF } from "@food/components/admin/restaurants/restaurantsExportUtils"
+import RestaurantEditSections from "@food/components/admin/restaurants/RestaurantEditSections"
+import {
+  NO_ZONE_LABEL,
+  buildDetailsForm,
+  buildLocationForm,
+  getChangedFields,
+  getLocationError,
+  getRestaurantZoneName,
+} from "@food/components/admin/restaurants/restaurantEditUtils"
 import { getGoogleMapsApiKey } from "@food/utils/googleMapsApiKey"
 import { getMediaUrl } from "@/shared/utils/media.js"
 import { getImageValidationError, getUploadErrorMessage } from '@/shared/utils/uploadErrors.js'
@@ -125,6 +134,38 @@ const getPrimaryRestaurantImage = (restaurant, fallback = "") => {
   )
 }
 
+const toRestaurantRow = (restaurant, index = 0) => {
+  const isBanned = Boolean(
+    restaurant.isBanned === true ||
+    restaurant.status === "rejected" ||
+    restaurant.rejectionReason === "Disabled by admin" ||
+    (typeof restaurant.rejectionReason === "string" && /disabled by admin|banned/i.test(restaurant.rejectionReason))
+  )
+
+  return {
+    id: restaurant._id || restaurant.id || index + 1,
+    _id: restaurant._id,
+    name: restaurant.name || restaurant.restaurantName || "N/A",
+    ownerName: restaurant.ownerName || "N/A",
+    ownerPhone: restaurant.ownerPhone || restaurant.phone || "N/A",
+    // Never fall back to the area or city: that reads as if the zone had changed.
+    zone: getRestaurantZoneName(restaurant) || NO_ZONE_LABEL,
+    approvalStatus: isBanned ? "banned" : normalizeApprovalStatus(restaurant),
+    isActive: !isBanned && restaurant.status === "approved",
+    isBanned,
+    rating: restaurant.ratings?.average || restaurant.rating || 0,
+    logo: getPrimaryRestaurantImage(restaurant, PLACEHOLDER_40),
+    originalData: restaurant,
+  }
+}
+
+const uploadRestaurantFile = async (file, folder) => {
+  const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name)
+  const res = await (isPdf ? uploadAPI.uploadFile : uploadAPI.uploadMedia)(file, { folder: `tuggo/restaurant/${folder}` })
+  const media = res?.data?.data?.file || res?.data?.data || res?.data?.file
+  if (!media?.url) throw new Error(`Failed to upload ${file.name}`)
+  return media.url
+}
 
 export default function RestaurantsList() {
   const navigate = useNavigate()
@@ -145,40 +186,17 @@ export default function RestaurantsList() {
   const [currentPage, setCurrentPage] = useState(1)
   const itemsPerPage = 50
 
-  const [detailsForm, setDetailsForm] = useState({
-    name: "",
-    pureVegRestaurant: false,
-    ownerName: "",
-    ownerEmail: "",
-    ownerPhone: "",
-    primaryContactNumber: "",
-    email: "",
-    estimatedDeliveryTime: "",
-    openingTime: "",
-    closingTime: "",
-    outletTimings: getDefaultDays(),
-    isActive: true,
-  })
+  const [detailsForm, setDetailsForm] = useState(() => ({ ...buildDetailsForm(null), outletTimings: getDefaultDays() }))
+  const [editFiles, setEditFiles] = useState({})
+  const [zoneId, setZoneId] = useState("")
+  // Values the edit form was opened with; saving sends only what differs from them.
+  const initialEditRef = useRef({ details: {}, outletTimings: null, location: {}, zoneId: "" })
   const [profileImageFile, setProfileImageFile] = useState(null)
   const [profileImagePreview, setProfileImagePreview] = useState("")
-  const [isEditingLocation, setIsEditingLocation] = useState(false)
-  const [savingLocation, setSavingLocation] = useState(false)
   const [locationEditError, setLocationEditError] = useState("")
   const [zones, setZones] = useState([])
   const [zonesLoading, setZonesLoading] = useState(false)
-  const [locationForm, setLocationForm] = useState({
-    zoneId: "",
-    latitude: "",
-    longitude: "",
-    formattedAddress: "",
-    addressLine1: "",
-    addressLine2: "",
-    area: "",
-    city: "",
-    state: "",
-    landmark: "",
-    pincode: "",
-  })
+  const [locationForm, setLocationForm] = useState(() => buildLocationForm(null))
   const locationSearchInputRef = useRef(null)
   const placesAutocompleteRef = useRef(null)
 
@@ -245,58 +263,8 @@ export default function RestaurantsList() {
               ? body.restaurants
               : []
 
-        const zoneLabelFromRestaurant = (restaurant) => {
-          const zid = restaurant?.zoneId
-          const zoneName =
-            (typeof zid === "object" ? (zid?.name || zid?.zoneName) : "") ||
-            ""
-          if (zoneName) return zoneName
-
-          const zoneIdString =
-            typeof zid === "string"
-              ? zid
-              : (zid?._id || zid?.id || "")
-          if (zoneIdString && Array.isArray(zones) && zones.length > 0) {
-            const match = zones.find((z) => (z?._id || z?.id) === zoneIdString)
-            const label = match?.name || match?.zoneName
-            if (label) return label
-          }
-
-          return (
-            restaurant?.zone ||
-            restaurant?.location?.area ||
-            restaurant?.location?.city ||
-            restaurant?.area ||
-            restaurant?.city ||
-            "N/A"
-          )
-        }
-
         if (rawList.length > 0 || body?.success === true) {
-          const mappedRestaurants = rawList.map((restaurant, index) => {
-            const isBanned = Boolean(
-              restaurant.isBanned === true ||
-              restaurant.status === "rejected" ||
-              restaurant.rejectionReason === "Disabled by admin" ||
-              (typeof restaurant.rejectionReason === "string" && /disabled by admin|banned/i.test(restaurant.rejectionReason))
-            )
-            const isActive = !isBanned && restaurant.status === "approved"
-
-            return {
-              id: restaurant._id || restaurant.id || index + 1,
-              _id: restaurant._id,
-              name: restaurant.name || restaurant.restaurantName || "N/A",
-              ownerName: restaurant.ownerName || "N/A",
-              ownerPhone: restaurant.ownerPhone || restaurant.phone || "N/A",
-              zone: zoneLabelFromRestaurant(restaurant),
-              approvalStatus: isBanned ? "banned" : normalizeApprovalStatus(restaurant),
-              isActive: isActive,
-              isBanned: isBanned,
-              rating: restaurant.ratings?.average || restaurant.rating || 0,
-              logo: getPrimaryRestaurantImage(restaurant, PLACEHOLDER_40),
-              originalData: restaurant,
-            }
-          })
+          const mappedRestaurants = rawList.map(toRestaurantRow)
           if (!cancelled) setRestaurants(mappedRestaurants)
         } else {
           if (!cancelled) setRestaurants([])
@@ -454,15 +422,6 @@ export default function RestaurantsList() {
     )
   }
 
-  const getLocationFromRestaurant = (restaurant) => {
-    return (
-      restaurant?.onboarding?.step1?.location ||
-      restaurant?.location ||
-      restaurant?.originalData?.location ||
-      {}
-    )
-  }
-
   const formatLocationAddress = (location = {}, fallback = "N/A") => {
     if (!location || typeof location !== "object") return fallback
     if (location.formattedAddress) return location.formattedAddress
@@ -476,33 +435,6 @@ export default function RestaurantsList() {
       location.pincode || location.zipCode || location.postalCode,
     ].filter(Boolean)
     return parts.length > 0 ? parts.join(", ") : fallback
-  }
-
-  const normalizeLocationFormFromRestaurant = (restaurant) => {
-    const loc = getLocationFromRestaurant(restaurant)
-    const rawLat = loc.latitude ?? (Array.isArray(loc.coordinates) ? loc.coordinates[1] : "")
-    const rawLng = loc.longitude ?? (Array.isArray(loc.coordinates) ? loc.coordinates[0] : "")
-    const latNum = typeof rawLat === "number" ? rawLat : parseFloat(String(rawLat))
-    const lngNum = typeof rawLng === "number" ? rawLng : parseFloat(String(rawLng))
-    const hasValidNumbers = Number.isFinite(latNum) && Number.isFinite(lngNum)
-    // Guard against common "unset" coordinates (0,0 or near-zero) that render as blank ocean.
-    const looksUnset = hasValidNumbers && Math.abs(latNum) < 1 && Math.abs(lngNum) < 1
-    const latitude = (hasValidNumbers && !looksUnset) ? latNum : ""
-    const longitude = (hasValidNumbers && !looksUnset) ? lngNum : ""
-
-    return {
-      zoneId: restaurant?.zoneId || restaurant?.location?.zoneId || "",
-      latitude: latitude || "",
-      longitude: longitude || "",
-      formattedAddress: loc.formattedAddress || loc.address || "",
-      addressLine1: loc.addressLine1 || "",
-      addressLine2: loc.addressLine2 || "",
-      area: loc.area || "",
-      city: loc.city || "",
-      state: loc.state || "",
-      landmark: loc.landmark || "",
-      pincode: loc.pincode || loc.zipCode || loc.postalCode || "",
-    }
   }
 
   const loadGoogleMapsScript = async () => {
@@ -558,6 +490,8 @@ export default function RestaurantsList() {
       setLocationEditError("Unable to load Google Places Autocomplete.")
       return
     }
+    // The form may have been closed while the script was loading.
+    if (!locationSearchInputRef.current || placesAutocompleteRef.current) return
 
     placesAutocompleteRef.current = new window.google.maps.places.Autocomplete(
       locationSearchInputRef.current,
@@ -603,8 +537,8 @@ export default function RestaurantsList() {
         city: parsed.city || prev.city,
         state: parsed.state || prev.state,
         pincode: parsed.pincode || prev.pincode,
-        latitude: parsed.latitude !== "" ? parsed.latitude : prev.latitude,
-        longitude: parsed.longitude !== "" ? parsed.longitude : prev.longitude,
+        latitude: parsed.latitude !== "" ? String(parsed.latitude) : prev.latitude,
+        longitude: parsed.longitude !== "" ? String(parsed.longitude) : prev.longitude,
       }))
     })
   }
@@ -614,7 +548,6 @@ export default function RestaurantsList() {
     setIsEditingDetails(false)
     setProfileImageFile(null)
     setProfileImagePreview("")
-    setIsEditingLocation(false)
     setSelectedRestaurant(restaurant)
     setLoadingDetails(true)
     setRestaurantDetails(null)
@@ -650,108 +583,17 @@ export default function RestaurantsList() {
     }
   }
 
-  const handleEditLocation = async (restaurant) => {
-    await handleViewDetails(restaurant)
-    setIsEditingLocation(true)
-  }
-
-  const handleSaveLocation = async () => {
-    if (!selectedRestaurant) return
-
-    const restaurantId = selectedRestaurant._id || selectedRestaurant.id
-    const latitude = Number(locationForm.latitude)
-    const longitude = Number(locationForm.longitude)
-
-    if (!locationForm.zoneId) {
-      alert("Please select a zone")
-      return
-    }
-    if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || !locationForm.formattedAddress) {
-      alert("Please select a location from dropdown")
-      return
-    }
-
-    try {
-      setSavingLocation(true)
-      const locationPayload = {
-        zoneId: locationForm.zoneId,
-        latitude,
-        longitude,
-        coordinates: [longitude, latitude],
-        formattedAddress: locationForm.formattedAddress || "",
-        address: locationForm.formattedAddress || "",
-        addressLine1: locationForm.addressLine1 || locationForm.formattedAddress || "",
-        addressLine2: locationForm.addressLine2 || "",
-        area: locationForm.area || "",
-        city: locationForm.city || "",
-        state: locationForm.state || "",
-        landmark: locationForm.landmark || "",
-        pincode: locationForm.pincode || "",
-        zipCode: locationForm.pincode || "",
-        postalCode: locationForm.pincode || "",
-      }
-
-      const response = await adminAPI.updateRestaurantLocation(restaurantId, locationPayload)
-      const updatedRestaurant = response?.data?.data?.restaurant
-
-      if (updatedRestaurant?.location) {
-        setRestaurantDetails((prev) => ({
-          ...(prev || {}),
-          ...updatedRestaurant,
-          location: updatedRestaurant.location,
-          onboarding: {
-            ...(prev?.onboarding || {}),
-            step1: {
-              ...(prev?.onboarding?.step1 || {}),
-              location: updatedRestaurant.location,
-            },
-          },
-        }))
-
-        setRestaurants((prev) =>
-          prev.map((item) =>
-            (item._id === restaurantId || item.id === restaurantId)
-              ? {
-                ...item,
-                zone:
-                  updatedRestaurant.location.area ||
-                  updatedRestaurant.location.city ||
-                  item.zone,
-                originalData: {
-                  ...(item.originalData || {}),
-                  location: updatedRestaurant.location,
-                },
-              }
-              : item,
-          ),
-        )
-      }
-
-      setIsEditingLocation(false)
-      alert("Restaurant location updated successfully")
-    } catch (err) {
-      debugError("Error saving restaurant location:", err)
-      alert(err?.response?.data?.message || "Failed to update restaurant location")
-    } finally {
-      setSavingLocation(false)
-    }
-  }
-
   useEffect(() => {
-    if (!isEditingLocation || !selectedRestaurant) return
+    if (!isEditingDetails) return
 
-    const sourceRestaurant = restaurantDetails || selectedRestaurant?.originalData || selectedRestaurant
-    const initialForm = normalizeLocationFormFromRestaurant(sourceRestaurant)
-    setLocationForm(initialForm)
     setLocationEditError("")
-
     setZonesLoading(true)
     adminAPI.getZones({ limit: 1000 })
-      .then((res) => {
-        const list = res?.data?.data?.zones || res?.data?.data?.data?.zones || res?.data?.data?.zones || res?.data?.data || []
-        setZones(Array.isArray(list) ? list : [])
+      .then((res) => setZones(res?.data?.data?.zones || []))
+      .catch(() => {
+        setZones([])
+        toast.error("Failed to load zones")
       })
-      .catch(() => setZones([]))
       .finally(() => setZonesLoading(false))
 
     // Init dropdown autocomplete after mount.
@@ -761,77 +603,33 @@ export default function RestaurantsList() {
       placesAutocompleteRef.current = null
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isEditingLocation, selectedRestaurant, restaurantDetails?._id])
+  }, [isEditingDetails])
 
   const getDetailsEditSource = () => {
     return restaurantDetails || selectedRestaurant?.originalData || selectedRestaurant || null
   }
 
-  const buildDetailsFormFromRestaurant = (restaurant) => {
-    if (!restaurant) {
-      return {
-        name: "",
-        pureVegRestaurant: false,
-        ownerName: "",
-        ownerEmail: "",
-        ownerPhone: "",
-        primaryContactNumber: "",
-        email: "",
-        estimatedDeliveryTime: "",
-        openingTime: "",
-        closingTime: "",
-        outletTimings: getDefaultDays(),
-        isActive: true,
-      }
-    }
-
-    const openingTimeValue =
-      restaurant.openingTime ||
-      restaurant.deliveryTimings?.openingTime ||
-      restaurant.onboarding?.step2?.deliveryTimings?.openingTime ||
-      ""
-    const closingTimeValue =
-      restaurant.closingTime ||
-      restaurant.deliveryTimings?.closingTime ||
-      restaurant.onboarding?.step2?.deliveryTimings?.closingTime ||
-      ""
-    const estimatedDeliveryTimeValue =
-      restaurant.estimatedDeliveryTime ||
-      restaurant.onboarding?.step4?.estimatedDeliveryTime ||
-      ""
-
-    return {
-      name: restaurant.restaurantName || restaurant.name || "",
-      pureVegRestaurant:
-        typeof restaurant.pureVegRestaurant === "boolean"
-          ? restaurant.pureVegRestaurant
-          : false,
-      ownerName: restaurant.ownerName || "",
-      ownerEmail: restaurant.ownerEmail || "",
-      ownerPhone: restaurant.ownerPhone || restaurant.phone || "",
-      primaryContactNumber: restaurant.primaryContactNumber || restaurant.ownerPhone || "",
-      email: restaurant.email || restaurant.ownerEmail || "",
-      estimatedDeliveryTime: estimatedDeliveryTimeValue,
-      openingTime: openingTimeValue,
-      closingTime: closingTimeValue,
-      outletTimings: getDefaultDays(),
-      isActive: restaurant.isActive !== false,
-    }
-  }
-
   const handleStartEditDetails = async () => {
     const source = getDetailsEditSource()
-    setDetailsForm(buildDetailsFormFromRestaurant(source))
+    const details = buildDetailsForm(source)
+    const location = buildLocationForm(source)
+    const currentZoneId = String(source?.zoneId?._id || "")
+    initialEditRef.current = { details, outletTimings: getDefaultDays(), location, zoneId: currentZoneId }
+    setDetailsForm({ ...details, outletTimings: getDefaultDays() })
+    setLocationForm(location)
+    setZoneId(currentZoneId)
+    setEditFiles({})
     setProfileImageFile(null)
     setProfileImagePreview(getPrimaryRestaurantImage(source))
-    setIsEditingLocation(true)
     setIsEditingDetails(true)
     try {
       const restaurantId = source._id || source.id
       const res = await restaurantAPI.getOutletTimingsByRestaurantId(restaurantId)
       const outletTimings = res?.data?.data?.outletTimings || res?.data?.outletTimings
       if (outletTimings && typeof outletTimings === 'object') {
-        setDetailsForm(prev => ({ ...prev, outletTimings: { ...getDefaultDays(), ...outletTimings } }))
+        const loadedTimings = { ...getDefaultDays(), ...outletTimings }
+        initialEditRef.current.outletTimings = loadedTimings
+        setDetailsForm(prev => ({ ...prev, outletTimings: loadedTimings }))
       }
     } catch (err) {
       debugError("Failed to fetch outlet timings", err)
@@ -847,86 +645,70 @@ export default function RestaurantsList() {
   const handleSaveDetails = async () => {
     if (!selectedRestaurant) return
     const restaurantId = selectedRestaurant._id || selectedRestaurant.id
+    const initial = initialEditRef.current
+    const { outletTimings, ...details } = detailsForm
+
+    if (!details.name.trim() || !details.ownerName.trim()) {
+      toast.error("Restaurant name and owner name are required")
+      return
+    }
+
+    const locationChanged = Object.keys(getChangedFields(initial.location, locationForm)).length > 0
+    const locationError = locationChanged ? getLocationError(locationForm) : ""
+    if (locationError) {
+      toast.error(locationError)
+      return
+    }
+
+    const { menuPdf, coverImages = [], menuImages = [], ...documents } = editFiles
+    const singleImages = Object.entries({ profileImage: profileImageFile, ...documents }).filter(([, file]) => file)
+    for (const file of [...singleImages.map(([, image]) => image), ...coverImages, ...menuImages]) {
+      const imageError = getImageValidationError(file)
+      if (imageError) {
+        toast.error(`${file.name}: ${imageError}`)
+        return
+      }
+    }
 
     try {
       setSavingDetails(true)
 
-      let profileImage = undefined
-      if (profileImageFile) {
-        const imageValidationError = getImageValidationError(profileImageFile)
-        if (imageValidationError) {
-          toast.error(imageValidationError)
-          setSavingDetails(false)
-          return
-        }
-        const uploadRes = await uploadAPI.uploadMedia(profileImageFile, {
-          folder: "tuggo/restaurant/profile",
-        })
-        const media = uploadRes?.data?.data?.file || uploadRes?.data?.data || uploadRes?.data?.file
-        if (media?.url) {
-          profileImage = { url: media.url, publicId: media.publicId || media.public_id }
-        }
+      const payload = getChangedFields(initial.details, details)
+      if (zoneId !== initial.zoneId) payload.zoneId = zoneId
+      for (const [key, file] of singleImages) {
+        payload[key] = await uploadRestaurantFile(file, key === "profileImage" ? "profile" : "documents")
+      }
+      if (menuPdf) payload.menuPdf = await uploadRestaurantFile(menuPdf, "menu")
+      for (const [key, files, folder] of [["coverImages", coverImages, "cover"], ["menuImages", menuImages, "menu"]]) {
+        if (!files.length) continue
+        const urls = await Promise.all(files.map((file) => uploadRestaurantFile(file, folder)))
+        payload[key] = [...details[key], ...urls]
       }
 
-      const normalizedOpeningTime = normalizeTimeValue(detailsForm.openingTime.trim())
-      const normalizedClosingTime = normalizeTimeValue(detailsForm.closingTime.trim())
-
-      const payload = {
-        name: detailsForm.name.trim(),
-        pureVegRestaurant: detailsForm.pureVegRestaurant === true,
-        ownerName: detailsForm.ownerName.trim(),
-        ownerEmail: detailsForm.ownerEmail.trim(),
-        ownerPhone: detailsForm.ownerPhone.trim(),
-        primaryContactNumber: detailsForm.primaryContactNumber.trim(),
-        email: detailsForm.email.trim(),
-        estimatedDeliveryTime: detailsForm.estimatedDeliveryTime.trim(),
-        openingTime: normalizedOpeningTime,
-        closingTime: normalizedClosingTime,
-        isActive: detailsForm.isActive,
+      if (Object.keys(payload).length > 0) {
+        await adminAPI.updateRestaurant(restaurantId, payload)
+      }
+      if (locationChanged) {
+        await adminAPI.updateRestaurantLocation(restaurantId, { ...locationForm, address: locationForm.formattedAddress })
+      }
+      if (JSON.stringify(outletTimings) !== JSON.stringify(initial.outletTimings)) {
+        await adminAPI.updateRestaurantOutletTimings(restaurantId, outletTimings)
       }
 
-      if (profileImage) {
-        payload.profileImage = profileImage
-      }
-
-      const response = await adminAPI.updateRestaurant(restaurantId, payload)
-      const updatedRestaurant = response?.data?.data?.restaurant
-
-      // Update outlet timings
-      if (detailsForm.outletTimings) {
-        await adminAPI.updateRestaurantOutletTimings(restaurantId, detailsForm.outletTimings)
-      }
-
-      if (updatedRestaurant) {
+      const response = await adminAPI.getRestaurantById(restaurantId)
+      const updatedRestaurant = response?.data?.data
+      if (updatedRestaurant?._id) {
         setRestaurantDetails(updatedRestaurant)
         setRestaurants((prev) =>
-          prev.map((item) =>
-            (item._id === restaurantId || item.id === restaurantId)
-              ? {
-                ...item,
-                name: updatedRestaurant.name || item.name,
-                ownerName: updatedRestaurant.ownerName || item.ownerName,
-                ownerPhone: updatedRestaurant.ownerPhone || updatedRestaurant.phone || item.ownerPhone,
-                zone: updatedRestaurant.location?.area || updatedRestaurant.location?.city || item.zone,
-                isActive: updatedRestaurant.isActive !== false,
-                approvalStatus: normalizeApprovalStatus(updatedRestaurant),
-                logo: getPrimaryRestaurantImage(updatedRestaurant, item.logo),
-                originalData: {
-                  ...(item.originalData || {}),
-                  ...updatedRestaurant,
-                },
-              }
-              : item,
-          ),
+          prev.map((item) => (item._id === restaurantId || item.id === restaurantId ? toRestaurantRow(updatedRestaurant) : item)),
         )
       }
 
-      setIsEditingDetails(false)
-      setProfileImageFile(null)
-      alert("Restaurant details updated successfully")
+      handleCancelEditDetails()
+      toast.success("Restaurant details updated successfully")
     } catch (err) {
       debugError("Error updating restaurant details:", err)
-      alert(err?.response?.data?.message || "Failed to update restaurant details")
+      toast.error(err?.response?.data?.message || err?.message || "Failed to update restaurant details")
     } finally {
       setSavingDetails(false)
     }
@@ -936,7 +718,6 @@ export default function RestaurantsList() {
     setIsEditingDetails(false)
     setProfileImageFile(null)
     setProfileImagePreview("")
-    setIsEditingLocation(false)
     setLocationEditError("")
     setSelectedRestaurant(null)
     setRestaurantDetails(null)
@@ -1663,7 +1444,8 @@ export default function RestaurantsList() {
                     </button>
                     <button
                       onClick={handleStartEditDetails}
-                      className="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium transition-colors cursor-pointer"
+                      disabled={loadingDetails}
+                      className="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium transition-colors cursor-pointer disabled:opacity-60"
                     >
                       Edit Details
                     </button>
@@ -1770,10 +1552,6 @@ export default function RestaurantsList() {
                       </div>
                     </div>
                     <div>
-                      <label className="block text-xs text-slate-500 mb-1">Restaurant Email</label>
-                      <input type="email" value={detailsForm.email} onChange={(e) => setDetailsForm((prev) => ({ ...prev, email: e.target.value }))} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
-                    </div>
-                    <div>
                       <label className="block text-xs text-slate-500 mb-1">Owner Name</label>
                       <input type="text" value={detailsForm.ownerName} onChange={(e) => setDetailsForm((prev) => ({ ...prev, ownerName: e.target.value }))} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
                     </div>
@@ -1788,6 +1566,10 @@ export default function RestaurantsList() {
                     <div>
                       <label className="block text-xs text-slate-500 mb-1">Primary Contact</label>
                       <input type="text" value={detailsForm.primaryContactNumber} onChange={(e) => setDetailsForm((prev) => ({ ...prev, primaryContactNumber: e.target.value }))} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+                    </div>
+                    <div>
+                      <label className="block text-xs text-slate-500 mb-1">Secondary Contact</label>
+                      <input type="text" value={detailsForm.secondaryContactNumber} onChange={(e) => setDetailsForm((prev) => ({ ...prev, secondaryContactNumber: e.target.value }))} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
                     </div>
                     <div className="md:col-span-2 pt-4 border-t border-slate-100">
                       <h4 className="text-sm font-medium text-slate-900 mb-3 flex items-center gap-2">
@@ -1855,15 +1637,30 @@ export default function RestaurantsList() {
                       <input
                         id="restaurant-status-active"
                         type="checkbox"
-                        checked={detailsForm.isActive}
-                        onChange={(e) => setDetailsForm((prev) => ({ ...prev, isActive: e.target.checked }))}
+                        checked={detailsForm.isAcceptingOrders}
+                        onChange={(e) => setDetailsForm((prev) => ({ ...prev, isAcceptingOrders: e.target.checked }))}
                         className="h-4 w-4 rounded border-slate-300 text-blue-600"
                       />
                       <label htmlFor="restaurant-status-active" className="text-sm text-slate-700">
-                        Restaurant is active
+                        Restaurant is accepting orders
                       </label>
                     </div>
                   </div>
+                  <RestaurantEditSections
+                    form={detailsForm}
+                    setForm={setDetailsForm}
+                    location={locationForm}
+                    setLocation={setLocationForm}
+                    zoneId={zoneId}
+                    setZoneId={setZoneId}
+                    zones={zones}
+                    zonesLoading={zonesLoading}
+                    files={editFiles}
+                    setFiles={setEditFiles}
+                    current={getDetailsEditSource()}
+                    searchInputRef={locationSearchInputRef}
+                    locationError={locationEditError}
+                  />
                 </div>
               )}
               {!loadingDetails && !isEditingDetails && (restaurantDetails || selectedRestaurant) && (() => {
@@ -2018,41 +1815,28 @@ export default function RestaurantsList() {
                     <div>
                       <div className="flex items-center justify-between mb-4">
                         <h4 className="text-lg font-semibold text-slate-900">Location & Contact</h4>
-                        {isEditingLocation ? (
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700 text-xs font-semibold">
-                            <Settings className="w-3.5 h-3.5" />
-                            Editable Below
-                          </span>
-                        ) : null}
                       </div>
                       <div className="space-y-3">
-                        {!isEditingLocation && (r?.location || hasFlatAddress) && (
+                        {(r?.location || hasFlatAddress) && (
                           <div className="flex items-start gap-3">
                             <MapPin className="w-5 h-5 text-slate-400 mt-0.5" />
                             <div>
                               <p className="text-xs text-slate-500">Address</p>
                               <p className="text-sm font-medium text-slate-900">
-                                {r?.location ? formatLocationAddress(r.location, selectedRestaurant?.zone) : flatAddress}
+                                {r?.location ? formatLocationAddress(r.location, flatAddress || "N/A") : flatAddress}
                               </p>
                             </div>
                           </div>
                         )}
-                        {r?.zoneId && (
-                          <div className="flex items-start gap-3 mt-3">
-                            <Map className="w-5 h-5 text-slate-400 mt-0.5" />
-                            <div>
-                              <p className="text-xs text-slate-500">Service Zone</p>
-                              <p className="text-sm font-medium text-slate-900">
-                                {r.zoneId?.name || r.zoneId?.zoneName || selectedRestaurant?.zone?.name || "Assigned"}
-                              </p>
-                            </div>
+                        <div className="flex items-start gap-3 mt-3">
+                          <Map className="w-5 h-5 text-slate-400 mt-0.5" />
+                          <div>
+                            <p className="text-xs text-slate-500">Service Zone</p>
+                            <p className={`text-sm font-medium ${getRestaurantZoneName(r) ? "text-slate-900" : "text-red-600"}`}>
+                              {getRestaurantZoneName(r) || NO_ZONE_LABEL}
+                            </p>
                           </div>
-                        )}
-                        {isEditingLocation && (
-                          <p className="text-xs text-indigo-700 font-medium bg-indigo-50 border border-indigo-100 rounded-lg px-3 py-2">
-                            Location editor is shown at the bottom of this details modal.
-                          </p>
-                        )}
+                        </div>
                         {(r?.primaryContactNumber || r?.phone) && (
                           <div className="flex items-center gap-3">
                             <Phone className="w-5 h-5 text-slate-400" />
@@ -2637,110 +2421,6 @@ export default function RestaurantsList() {
                     </div>
                   )}
 
-                  {isEditingLocation && (
-                    <div className="pt-6 border-t border-slate-200">
-                      <h4 className="text-lg font-semibold text-slate-900 mb-4">Location Editor</h4>
-                      <div className="space-y-3 border border-indigo-100 bg-indigo-50/40 rounded-xl p-4">
-                        <p className="text-xs text-indigo-700 font-semibold">
-                          Update restaurant location using dropdown (accurate) + select service zone.
-                        </p>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                          <div className="md:col-span-2">
-                            <label className="block text-xs text-slate-600 mb-1 font-semibold">Service Zone*</label>
-                            <select
-                              value={locationForm.zoneId || ""}
-                              onChange={(e) => setLocationForm((prev) => ({ ...prev, zoneId: e.target.value }))}
-                              className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
-                            >
-                              <option value="">{zonesLoading ? "Loading zones..." : "Select a zone"}</option>
-                              {zones.map((z) => (
-                                <option key={z._id || z.id} value={z._id || z.id}>
-                                  {z.name || z.zoneName || z.serviceLocation || "Zone"}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-
-                          <div className="md:col-span-2">
-                            <label className="block text-xs text-slate-600 mb-1 font-semibold">Search location*</label>
-                            <input
-                              ref={locationSearchInputRef}
-                              type="text"
-                              className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
-                              placeholder="Start typing and choose from dropdown..."
-                            />
-                            <p className="text-[11px] text-slate-500 mt-1">
-                              Select from dropdown to auto-fill address and coordinates.
-                            </p>
-                          </div>
-
-                          <div className="md:col-span-2">
-                            <label className="block text-xs text-slate-500 mb-1">Formatted Address</label>
-                            <input
-                              type="text"
-                              value={locationForm.formattedAddress}
-                              readOnly
-                              className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-sm"
-                            />
-                          </div>
-                          <div>
-                            <label className="block text-xs text-slate-500 mb-1">Area</label>
-                            <input
-                              type="text"
-                              value={locationForm.area}
-                              readOnly
-                              className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-sm"
-                            />
-                          </div>
-                          <div>
-                            <label className="block text-xs text-slate-500 mb-1">City</label>
-                            <input
-                              type="text"
-                              value={locationForm.city}
-                              readOnly
-                              className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-sm"
-                            />
-                          </div>
-                          <div>
-                            <label className="block text-xs text-slate-500 mb-1">State</label>
-                            <input
-                              type="text"
-                              value={locationForm.state}
-                              readOnly
-                              className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-sm"
-                            />
-                          </div>
-                          <div>
-                            <label className="block text-xs text-slate-500 mb-1">Pincode</label>
-                            <input
-                              type="text"
-                              value={locationForm.pincode}
-                              readOnly
-                              className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-sm"
-                            />
-                          </div>
-                          <div className="md:col-span-2">
-                            <label className="block text-xs text-slate-500 mb-1">Landmark (optional)</label>
-                            <input
-                              type="text"
-                              value={locationForm.landmark}
-                              onChange={(e) => setLocationForm((prev) => ({ ...prev, landmark: e.target.value }))}
-                              className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
-                            />
-                          </div>
-                        </div>
-
-                        {locationEditError && <p className="text-xs text-red-600">{locationEditError}</p>}
-                        <button
-                          onClick={handleSaveLocation}
-                          disabled={savingLocation}
-                          className={`inline-flex items-center justify-center px-4 py-2 rounded-lg text-sm font-semibold text-white ${savingLocation ? "bg-indigo-300 cursor-not-allowed" : "bg-indigo-600 hover:bg-indigo-700"}`}
-                        >
-                          {savingLocation ? "Saving..." : "Save Location"}
-                        </button>
-                      </div>
-                    </div>
-                  )}
                 </div>
                 )
               })()}

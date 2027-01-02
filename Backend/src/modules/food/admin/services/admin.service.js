@@ -43,6 +43,7 @@ import { transitionWithdrawal } from '../../../../core/payments/payoutTransition
 import { withTransaction, sessionOpts } from '../../../../utils/dbTransaction.js';
 import { round2, gtMoney, isPositiveMoney } from '../../../../utils/money.js';
 import { FoodDeliveryCashDeposit } from '../../delivery/models/foodDeliveryCashDeposit.model.js';
+import { FoodFranchise } from '../../franchise/models/franchise.model.js';
 import { FoodFranchiseWithdrawal } from '../../franchise/models/franchiseWithdrawal.model.js';
 import { FoodPartnerInquiry } from '../../inquiry/models/partnerInquiry.model.js';
 import { getDeliveryMultiOrderSettings, ACTIVE_DELIVERY_ORDER_STATUSES } from '../../delivery/services/deliveryMultiOrderSettings.service.js';
@@ -2622,16 +2623,25 @@ export async function getPendingRestaurants() {
     }));
 }
 
+/** Applies a zone change. An unchanged zone is not re-checked, so other edits still save if that zone is gone. */
+async function applyRestaurantZone(doc, rawZoneId) {
+    const zoneId = String(rawZoneId || '').trim();
+    if (zoneId === String(doc.zoneId || '')) return;
+    if (!zoneId) {
+        doc.zoneId = undefined;
+        return;
+    }
+    if (!mongoose.Types.ObjectId.isValid(zoneId)) throw new ValidationError('Invalid zoneId');
+    if (!(await FoodZone.exists({ _id: zoneId }))) throw new ValidationError('Selected zone does not exist');
+    doc.zoneId = new mongoose.Types.ObjectId(zoneId);
+}
+
 export async function updateRestaurantById(id, body = {}) {
     if (!id || !mongoose.Types.ObjectId.isValid(id)) return null;
     const doc = await FoodRestaurant.findById(id);
     if (!doc) return null;
 
     const toStr = (v) => (v != null ? String(v).trim() : '');
-    const toFinite = (v) => {
-        const n = Number(v);
-        return Number.isFinite(n) ? n : undefined;
-    };
 
     if (body.name !== undefined || body.restaurantName !== undefined) {
         const name = toStr(body.name !== undefined ? body.name : body.restaurantName);
@@ -2643,6 +2653,8 @@ export async function updateRestaurantById(id, body = {}) {
     if (body.ownerEmail !== undefined) doc.ownerEmail = toStr(body.ownerEmail).toLowerCase();
     if (body.ownerPhone !== undefined) doc.ownerPhone = toStr(body.ownerPhone);
     if (body.primaryContactNumber !== undefined) doc.primaryContactNumber = toStr(body.primaryContactNumber);
+    if (body.secondaryContactNumber !== undefined) doc.secondaryContactNumber = toStr(body.secondaryContactNumber);
+    if (body.zoneId !== undefined) await applyRestaurantZone(doc, body.zoneId);
 
     if (body.pureVegRestaurant !== undefined) {
         doc.pureVegRestaurant = parseBooleanLike(body.pureVegRestaurant, 'pureVegRestaurant');
@@ -2697,6 +2709,8 @@ export async function updateRestaurantById(id, body = {}) {
 
     if (body.estimatedDeliveryTime !== undefined) {
         doc.estimatedDeliveryTime = toStr(body.estimatedDeliveryTime);
+        // The model derives the minutes from the text again when they are unset.
+        doc.estimatedDeliveryTimeMinutes = undefined;
     }
     if (body.estimatedDeliveryTimeMinutes !== undefined) {
         const minutes = toFiniteNumber(body.estimatedDeliveryTimeMinutes);
@@ -2724,10 +2738,11 @@ export async function updateRestaurantById(id, body = {}) {
     if (body.ifscCode !== undefined) doc.ifscCode = toStr(body.ifscCode);
     if (body.accountHolderName !== undefined) doc.accountHolderName = toStr(body.accountHolderName);
     if (body.accountType !== undefined) doc.accountType = toStr(body.accountType);
+    if (body.upiId !== undefined) doc.upiId = toStr(body.upiId);
 
     // Featured Info
     if (body.featuredDish !== undefined) doc.featuredDish = toStr(body.featuredDish);
-    if (body.featuredPrice !== undefined) doc.featuredPrice = toFinite(body.featuredPrice);
+    if (body.featuredPrice !== undefined) doc.featuredPrice = toFiniteNumber(body.featuredPrice) ?? undefined;
 
     // Images
     const getUrl = (v) => (v && typeof v === 'object' ? v.url : v);
@@ -2735,6 +2750,11 @@ export async function updateRestaurantById(id, body = {}) {
     if (body.panImage !== undefined) doc.panImage = toStr(getUrl(body.panImage)) || undefined;
     if (body.gstImage !== undefined) doc.gstImage = toStr(getUrl(body.gstImage)) || undefined;
     if (body.fssaiImage !== undefined) doc.fssaiImage = toStr(getUrl(body.fssaiImage)) || undefined;
+    if (body.upiQrImage !== undefined) doc.upiQrImage = toStr(getUrl(body.upiQrImage)) || undefined;
+    if (body.menuPdf !== undefined) doc.menuPdf = toStr(getUrl(body.menuPdf)) || undefined;
+    if (Array.isArray(body.coverImages)) {
+        doc.coverImages = body.coverImages.map((image) => toStr(getUrl(image))).filter(Boolean);
+    }
 
     if (body.menuImages !== undefined) {
         if (Array.isArray(body.menuImages)) {
@@ -2826,16 +2846,7 @@ export async function updateRestaurantLocation(id, body = {}) {
     doc.pincode = pincode;
     doc.landmark = landmark;
 
-    if (body.zoneId !== undefined) {
-        const zoneId = String(body.zoneId || '').trim();
-        if (!zoneId) {
-            doc.zoneId = undefined;
-        } else if (!mongoose.Types.ObjectId.isValid(zoneId)) {
-            throw new ValidationError('Invalid zoneId');
-        } else {
-            doc.zoneId = new mongoose.Types.ObjectId(zoneId);
-        }
-    }
+    if (body.zoneId !== undefined) await applyRestaurantZone(doc, body.zoneId);
 
     await doc.save();
     return FoodRestaurant.findById(id).select('-__v').populate('zoneId', 'name zoneName serviceLocation isActive').lean();
@@ -5240,6 +5251,24 @@ export async function updateZone(id, body) {
 }
 
 export async function deleteZone(id) {
+    if (!mongoose.Types.ObjectId.isValid(id)) return null;
+    // Restaurants, riders and franchises point at the zone by id. Recreating a zone gives it a new id,
+    // so deleting one that is in use would leave all of them without a zone.
+    const [restaurants, riders, franchise] = await Promise.all([
+        FoodRestaurant.countDocuments({ zoneId: id }),
+        FoodDeliveryPartner.countDocuments({ zoneId: id }),
+        FoodFranchise.findOne({ zoneId: id, isTerminated: false }).select('name').lean()
+    ]);
+    const usedBy = [
+        restaurants && `${restaurants} restaurant(s)`,
+        riders && `${riders} delivery partner(s)`,
+        franchise && `franchise "${franchise.name}"`
+    ].filter(Boolean);
+    if (usedBy.length) {
+        throw new ValidationError(
+            `This zone is used by ${usedBy.join(', ')}. Move them to another zone first, or edit this zone instead of deleting it.`
+        );
+    }
     const zone = await FoodZone.findByIdAndDelete(id);
     return zone ? { id } : null;
 }
