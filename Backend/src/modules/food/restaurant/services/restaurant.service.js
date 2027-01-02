@@ -10,6 +10,16 @@ import Promocode from '../../../../models/Promocode.js';
 import { upsertOutletTimingsForRestaurant } from './outletTimings.service.js';
 import { getDrivingDistances } from '../../../../services/googleMaps.service.js';
 import { parseQueryLimit, parseQueryPage } from '../../../../utils/helpers.js';
+import { findRestaurantsOutsideRadius } from '../../orders/services/deliveryRange.service.js';
+
+/**
+ * For customer responses only: a restaurant outside its zone's radius cannot take orders, so it is
+ * reported as not accepting them and the apps show it as closed. The saved setting is not changed.
+ */
+const closeOutsideRadius = async (restaurants) => {
+    const outside = await findRestaurantsOutsideRadius(restaurants);
+    return restaurants.map((r) => (outside.has(String(r._id)) ? { ...r, isAcceptingOrders: false } : r));
+};
 
 const normalizeName = (value) =>
     String(value || '')
@@ -1540,6 +1550,7 @@ const findListApprovedRestaurants = async (query = {}) => {
         rating: 1,
         totalRatings: 1,
         isAcceptingOrders: 1,
+        zoneId: 1,
         status: 1,
         pureVegRestaurant: 1,
         createdAt: 1,
@@ -1713,7 +1724,7 @@ const findListApprovedRestaurants = async (query = {}) => {
             };
         });
 
-        return { restaurants, total, page, limit };
+        return { restaurants: await closeOutsideRadius(restaurants), total, page, limit };
     }
 
     // Non-geo path: normal query + sort converted to aggregate for computedZoneRank
@@ -1853,7 +1864,7 @@ const findListApprovedRestaurants = async (query = {}) => {
         };
     });
 
-    return { restaurants, total, page, limit };
+    return { restaurants: await closeOutsideRadius(restaurants), total, page, limit };
 };
 
 export const getApprovedRestaurantByIdOrSlug = async (idOrSlug, query = {}) => {
@@ -1960,8 +1971,10 @@ export const getApprovedRestaurantByIdOrSlug = async (idOrSlug, query = {}) => {
         populateRecommendedItems([doc])
     ]);
 
+    const [restaurant] = await closeOutsideRadius([doc]);
+
     return {
-        ...doc,
+        ...restaurant,
         offers,
         restaurantOffers: {
             ...(doc.restaurantOffers || {}),

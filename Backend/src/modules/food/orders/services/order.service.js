@@ -35,7 +35,7 @@ import * as userWalletService from '../../user/services/userWallet.service.js';
 import * as financeService from './finance.service.js';
 import { withTransaction, sessionOpts } from '../../../../utils/dbTransaction.js';
 import { calculateOrderPricing } from './order-pricing.service.js';
-import { getActiveCommissionRules, getDeliveryRangeError } from './deliveryRange.service.js';
+import { getActiveCommissionRules, getDeliveryRangeError, getRestaurantRadiusError, getServiceAreaError } from './deliveryRange.service.js';
 import * as dispatchService from './order-dispatch.service.js';
 import { clearDeliveryOffersForOrder } from './order-dispatch.firebase.js';
 import * as deliveryService from './order-delivery.service.js';
@@ -143,6 +143,17 @@ export async function createOrder(userId, dto) {
   const franchise = await resolveFranchiseForZone(restaurant.zoneId);
   if (franchise?.status === "suspended")
     throw new ValidationError("Ordering is temporarily unavailable in this area. Please try again later.");
+
+  // Restaurant and customer must both be in the service area (inside the radius when the zone has one).
+  // A missing location is refused further down by the delivery distance check.
+  const serviceAreaError =
+    (await getRestaurantRadiusError(restaurant)) ||
+    (await getServiceAreaError(dto.address?.location?.coordinates));
+  if (serviceAreaError) {
+    const err = new ValidationError(serviceAreaError);
+    err.code = 'DELIVERY_NOT_AVAILABLE';
+    throw err;
+  }
 
   // Check if delivery partners are available online in the zone (for immediate orders)
   if (!dto.scheduledAt) {

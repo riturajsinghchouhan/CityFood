@@ -7,7 +7,7 @@ import OptimizedImage from "@food/components/OptimizedImage";
 import { useCart } from "@food/context/CartContext";
 import { isModuleAuthenticated } from "@food/utils/auth";
 
-export default function MealsUnderSection({ config, zoneId }) {
+export default function MealsUnderSection({ config, zoneId, isOutOfService = false, serviceUnavailableMessage = "" }) {
   const [foods, setFoods] = useState([]);
   const enabled = config?.enabled !== false;
   const priceLimit = Number(config?.priceLimit) || 200;
@@ -32,9 +32,16 @@ export default function MealsUnderSection({ config, zoneId }) {
     };
   }, [enabled, priceLimit, maxItems, zoneId]);
 
+  const blockedOutOfService = () => {
+    if (!isOutOfService) return false;
+    toast.error(serviceUnavailableMessage || "Service is currently unavailable.");
+    return true;
+  };
+
   const handleAddToCart = (e, food) => {
     e.preventDefault();
     e.stopPropagation();
+    if (blockedOutOfService()) return;
 
     if (!isModuleAuthenticated('user')) {
       toast.error("Please login to add items to cart");
@@ -66,6 +73,7 @@ export default function MealsUnderSection({ config, zoneId }) {
   const handleIncrease = (e, food) => {
     e.preventDefault();
     e.stopPropagation();
+    if (blockedOutOfService()) return;
     const cartItem = getCartItem(food.id);
     updateQuantity(food.id, (cartItem?.quantity || 0) + 1);
   };
@@ -87,7 +95,7 @@ export default function MealsUnderSection({ config, zoneId }) {
         </h2>
         <div className="h-[1px] bg-gray-100 dark:bg-gray-800 flex-1" />
       </div>
-      <div className="px-4 pb-4 lg:pb-6 flex overflow-x-auto no-scrollbar gap-3">
+      <div className={`px-4 pb-4 lg:pb-6 flex overflow-x-auto no-scrollbar gap-3 ${isOutOfService ? "grayscale opacity-75" : ""}`}>
         {foods.map((food) => {
           const cartItem = getCartItem(food.id);
           const inCart = !!cartItem && cartItem.quantity > 0;

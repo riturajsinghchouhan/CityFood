@@ -1639,6 +1639,8 @@ export async function updateZone(req, res, next) {
                 message: result.error
             });
         }
+        // The radius decides which restaurants customers see as open.
+        await Promise.all(['restaurants:*', 'restaurant_detail:*', 'foods:*'].map(invalidateCache));
         res.status(200).json({
             success: true,
             message: 'Zone updated successfully',

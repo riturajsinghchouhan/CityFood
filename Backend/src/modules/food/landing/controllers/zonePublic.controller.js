@@ -1,39 +1,9 @@
 import { FoodZone } from '../../admin/models/zone.model.js';
-import { isPointWithinZoneRadius } from '../../admin/services/zoneRadius.util.js';
+import { doesZoneServePoint, isPointInPolygon, isPointWithinZoneRadius } from '../../admin/services/zoneRadius.util.js';
 
 const toFinite = (v) => {
     const n = typeof v === 'number' ? v : parseFloat(String(v));
     return Number.isFinite(n) ? n : null;
-};
-
-// Ray-casting point-in-polygon for lat/lng polygons.
-const isPointInPolygon = (lat, lng, polygon) => {
-    if (!Array.isArray(polygon) || polygon.length < 3) return false;
-    let inside = false;
-    for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
-        const xi = polygon[i].longitude;
-        const yi = polygon[i].latitude;
-        const xj = polygon[j].longitude;
-        const yj = polygon[j].latitude;
-        const intersect =
-            yi > lat !== yj > lat &&
-            lng < ((xj - xi) * (lat - yi)) / (yj - yi + 0.0) + xi;
-        if (intersect) inside = !inside;
-    }
-    return inside;
-};
-
-const doesZoneServePoint = (lat, lng, zone) => {
-    if (zone?.isRadiusEnabled) {
-        return isPointWithinZoneRadius(lat, lng, zone);
-    }
-
-    const coords = Array.isArray(zone?.coordinates) ? zone.coordinates : [];
-    if (coords.length >= 3) {
-        return isPointInPolygon(lat, lng, coords);
-    }
-
-    return false;
 };
 
 /** GET /zones/detect?lat=..&lng=.. */

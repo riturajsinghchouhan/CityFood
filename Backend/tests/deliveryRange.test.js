@@ -41,7 +41,7 @@ const square = (lat, lng, r = 0.1) => [
     { latitude: lat + r, longitude: lng - r }
 ];
 const ctx = {};
-let Order, Rider, orders, pricing, dispatch, range;
+let Zone, Order, Rider, orders, pricing, dispatch, range;
 
 const at = (km) => ({ type: 'Point', coordinates: [LNG, LAT + km * KM] });
 const items = [{ itemId: 'i1', name: 'Poha', price: 100, quantity: 1 }];
@@ -58,6 +58,7 @@ before(async () => {
     await mongoose.connect(mongod.getUri(), { dbName: 'delivery_range' });
     assert.match(String(mongoose.connection.host), /127\.0\.0\.1|localhost/);
     const { FoodZone } = await import('../src/modules/food/admin/models/zone.model.js');
+    Zone = FoodZone;
     const { FoodFeeSettings } = await import('../src/modules/food/admin/models/feeSettings.model.js');
     const { FoodDeliveryCommissionRule } = await import('../src/modules/food/admin/models/deliveryCommissionRule.model.js');
     const { FoodRestaurant } = await import('../src/modules/food/restaurant/models/restaurant.model.js');
@@ -76,6 +77,7 @@ before(async () => {
     await FoodFeeSettings.create({ deliveryFee: 30, platformFee: 0, packagingFee: 0, gstRate: 0, isActive: true });
     await FoodDeliveryCommissionRule.create({ name: 'base', minDistance: 0, maxDistance: 2, basePayout: 30, commissionPerKm: 0, status: true });
     ctx.user = (await FoodUser.collection.insertOne({ name: 'U', phone: '9300000001' })).insertedId;
+    ctx.homeZone = home._id;
     ctx.restaurant = (await FoodRestaurant.collection.insertOne({
         restaurantName: 'R', ownerPhone: '9100000001', status: 'approved', isAcceptingOrders: true, zoneId: home._id,
         location: { type: 'Point', coordinates: [LNG, LAT] }
@@ -124,6 +126,56 @@ test('the cart is told why the address is out of range', opts, async () => {
     })).pricing.deliveryUnavailableMessage;
     assert.match(await calc(2.5), /not available/);
     assert.equal(await calc(1.5), null);
+});
+
+test('inside the zone but outside its radius: cart and order are both refused', opts, async () => {
+    const before = await Order.countDocuments();
+    const circle = { latitude: LAT, longitude: LNG, radius: 0.5 };
+    await Zone.updateOne({ _id: ctx.homeZone }, { $set: { isRadiusEnabled: true, radiusZones: [circle] } });
+    const calc = async (km) => (await pricing.calculateOrderPricing(String(ctx.user), {
+        restaurantId: String(ctx.restaurant), items, deliveryAddress: { location: at(km) }
+    })).pricing.deliveryUnavailableMessage;
+    // 1.5 road km is about 1.1 km straight: past the 0.5 km circle, within the 0-2 km slab.
+    await assert.rejects(place(1.5), (e) => e.code === 'DELIVERY_NOT_AVAILABLE' && /service area/.test(e.message));
+    assert.match(await calc(1.5), /service area/);
+    assert.equal(await calc(0.3), null);
+    assert.equal(await Order.countDocuments(), before);
+    await Zone.updateOne({ _id: ctx.homeZone }, { $set: { isRadiusEnabled: false, radiusZones: [] } });
+});
+
+test('restaurant outside the zone radius: refused and shown closed; without a radius it works as before', opts, async () => {
+    const { listApprovedRestaurants, getApprovedRestaurantByIdOrSlug } = await import('../src/modules/food/restaurant/services/restaurant.service.js');
+    const { listPublicApprovedFoods } = await import('../src/modules/food/restaurant/services/restaurantFood.service.js');
+    const { FoodItem } = await import('../src/modules/food/admin/models/food.model.js');
+    await FoodItem.collection.insertOne({ restaurantId: ctx.restaurant, name: 'Poha', price: 100, approvalStatus: 'approved', isAvailable: true });
+    const zoneId = String(ctx.homeZone);
+    const seen = async () => ({
+        list: (await listApprovedRestaurants({ zoneId })).restaurants[0].isAcceptingOrders,
+        detail: (await getApprovedRestaurantByIdOrSlug(String(ctx.restaurant))).isAcceptingOrders,
+        meals: (await listPublicApprovedFoods({ zoneId, maxPrice: 250 })).foods.length
+    });
+    const calc = async () => (await pricing.calculateOrderPricing(String(ctx.user), {
+        restaurantId: String(ctx.restaurant), items, deliveryAddress: { location: at(1.5) }
+    })).pricing.deliveryUnavailableMessage;
+    const orderCount = await Order.countDocuments();
+
+    // The circle covers the customer (about 1.1 km north) but not the restaurant.
+    const circle = { latitude: LAT + 1.5 * KM, longitude: LNG, radius: 0.5 };
+    await Zone.updateOne({ _id: ctx.homeZone }, { $set: { isRadiusEnabled: true, radiusZones: [circle] } });
+    await assert.rejects(place(1.5), (e) => e.code === 'DELIVERY_NOT_AVAILABLE' && /restaurant is outside/.test(e.message));
+    assert.match(await calc(), /restaurant is outside/);
+    assert.deepEqual(await seen(), { list: false, detail: false, meals: 0 });
+    assert.equal(await Order.countDocuments(), orderCount);
+
+    // A circle around both: open again.
+    await Zone.updateOne({ _id: ctx.homeZone }, { $set: { radiusZones: [{ ...circle, radius: 2 }] } });
+    assert.equal(await calc(), null);
+    assert.deepEqual(await seen(), { list: true, detail: true, meals: 1 });
+
+    await Zone.updateOne({ _id: ctx.homeZone }, { $set: { isRadiusEnabled: false, radiusZones: [circle] } });
+    assert.equal(await calc(), null);
+    assert.deepEqual(await seen(), { list: true, detail: true, meals: 1 });
+    await Zone.updateOne({ _id: ctx.homeZone }, { $set: { radiusZones: [] } });
 });
 
 test('an order is offered only to riders of the restaurant zone', opts, async () => {

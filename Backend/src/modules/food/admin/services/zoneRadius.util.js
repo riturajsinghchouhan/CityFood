@@ -73,3 +73,34 @@ export const isPointWithinZoneRadius = (lat, lng, zone) => {
             getDistanceKm(lat, lng, circle.latitude, circle.longitude) <= radiusToKm(circle.radius, zone.unit)
     );
 };
+
+// Ray-casting point-in-polygon for lat/lng polygons.
+export const isPointInPolygon = (lat, lng, polygon) => {
+    if (!Array.isArray(polygon) || polygon.length < 3) return false;
+    let inside = false;
+    for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+        const xi = polygon[i].longitude;
+        const yi = polygon[i].latitude;
+        const xj = polygon[j].longitude;
+        const yj = polygon[j].latitude;
+        const intersect =
+            yi > lat !== yj > lat &&
+            lng < ((xj - xi) * (lat - yi)) / (yj - yi + 0.0) + xi;
+        if (intersect) inside = !inside;
+    }
+    return inside;
+};
+
+/** True when the zone delivers to the point: inside a radius circle if radius is on, else inside the polygon. */
+export const doesZoneServePoint = (lat, lng, zone) => {
+    if (zone?.isRadiusEnabled) {
+        return isPointWithinZoneRadius(lat, lng, zone);
+    }
+
+    const coords = Array.isArray(zone?.coordinates) ? zone.coordinates : [];
+    if (coords.length >= 3) {
+        return isPointInPolygon(lat, lng, coords);
+    }
+
+    return false;
+};

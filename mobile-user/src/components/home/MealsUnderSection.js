@@ -88,7 +88,7 @@ const FoodCard = memo(function FoodCard({ food, quantity, onAdd, onChange }) {
   );
 });
 
-function MealsUnderSection({ config, zoneId }) {
+function MealsUnderSection({ config, zoneId, isOutOfService = false, serviceUnavailableMessage = "" }) {
   const { isDark } = useTheme();
   const { isAuthenticated } = useAuth();
   const { addToCart, updateQuantity, getCartItem } = useCart();
@@ -112,8 +112,15 @@ function MealsUnderSection({ config, zoneId }) {
     };
   }, [enabled, priceLimit, maxItems, zoneId]);
 
+  const blockedOutOfService = useCallback(() => {
+    if (!isOutOfService) return false;
+    toast.error(serviceUnavailableMessage || "Service is currently unavailable.");
+    return true;
+  }, [isOutOfService, serviceUnavailableMessage]);
+
   const handleAdd = useCallback(
     (food) => {
+      if (blockedOutOfService()) return;
       if (!isAuthenticated) {
         toast.error("Please login to add items to cart");
         router.push({ pathname: "/login", params: { from: "/" } });
@@ -137,10 +144,17 @@ function MealsUnderSection({ config, zoneId }) {
       }
       toast.success(`Added ${food.name} to cart`);
     },
-    [isAuthenticated, addToCart],
+    [isAuthenticated, addToCart, blockedOutOfService],
   );
 
-  const handleChange = useCallback((food, quantity) => updateQuantity(food.id, quantity), [updateQuantity]);
+  const handleChange = useCallback(
+    (food, quantity) => {
+      const current = getCartItem(food.id)?.quantity || 0;
+      if (quantity > current && blockedOutOfService()) return;
+      updateQuantity(food.id, quantity);
+    },
+    [getCartItem, updateQuantity, blockedOutOfService],
+  );
 
   const renderItem = useCallback(
     ({ item }) => {
@@ -162,6 +176,7 @@ function MealsUnderSection({ config, zoneId }) {
       </View>
       <FlatList
         horizontal
+        style={isOutOfService ? styles.grey : undefined}
         data={foods}
         keyExtractor={(food, index) => String(food.id || index)}
         renderItem={renderItem}
@@ -177,6 +192,7 @@ export default memo(MealsUnderSection);
 
 const styles = StyleSheet.create({
   section: { paddingTop: 8 },
+  grey: { filter: [{ grayscale: 1 }], opacity: 0.75 },
   headingRow: { paddingHorizontal: 16, marginBottom: 16, flexDirection: "row", alignItems: "center", gap: 8 },
   heading: { fontSize: 18, fontWeight: "700", lineHeight: 23 },
   line: { height: 1, flex: 1 },

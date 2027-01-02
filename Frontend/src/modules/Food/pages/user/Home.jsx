@@ -2499,7 +2499,12 @@ export default function Home() {
           showSkeleton={showExploreSkeleton}
         />
 
-        <MealsUnderSection config={mealsUnderConfig} zoneId={effectiveZoneId} />
+        <MealsUnderSection
+          config={mealsUnderConfig}
+          zoneId={effectiveZoneId}
+          isOutOfService={isEffectiveLocationOutOfService}
+          serviceUnavailableMessage={effectiveServiceUnavailableMessage}
+        />
 
         {/* Restaurants - Enhanced with Animations */}
         <section

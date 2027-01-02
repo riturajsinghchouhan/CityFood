@@ -1,3 +1,5 @@
+import { findRestaurantsOutsideRadius } from '../../orders/services/deliveryRange.service.js';
+import { FoodZone } from '../../admin/models/zone.model.js';
 import { withSpellCorrection } from '../../../../utils/spellCorrect.js';
 import mongoose from 'mongoose';
 import { ValidationError } from '../../../../core/auth/errors.js';
@@ -589,6 +591,15 @@ export async function listPublicApprovedFoods(query = {}) {
     const maxPrice = Number(query.maxPrice);
     const hasMaxPrice = Number.isFinite(maxPrice) && maxPrice > 0;
     if (hasMaxPrice) {
+        // "Meals under" dishes are added to the cart straight from the list, so leave out restaurants
+        // that cannot take orders because they are outside their zone's radius.
+        const radiusZoneIds = await FoodZone.distinct('_id', { isRadiusEnabled: true });
+        const inRadiusZones = await FoodRestaurant.find({ zoneId: { $in: radiusZoneIds } }).select('zoneId location').lean();
+        const outside = await findRestaurantsOutsideRadius(inRadiusZones);
+        if (outside.size) {
+            const ids = [...outside].map((id) => new mongoose.Types.ObjectId(id));
+            filter.restaurantId = { ...(filter.restaurantId || {}), $nin: ids };
+        }
         filter.$or = [{ price: { $lte: maxPrice } }, { 'variants.price': { $lte: maxPrice } }];
     }
 

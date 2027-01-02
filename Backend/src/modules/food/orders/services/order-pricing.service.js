@@ -8,7 +8,7 @@ import { FoodOfferUsage } from '../../admin/models/offerUsage.model.js';
 import { FoodZone } from '../../admin/models/zone.model.js';
 import { ValidationError } from '../../../../core/auth/errors.js';
 import { haversineKm } from './order.helpers.js';
-import { getDeliveryRangeError } from './deliveryRange.service.js';
+import { getDeliveryRangeError, getRestaurantRadiusError, getServiceAreaError } from './deliveryRange.service.js';
 import { getDrivingDistances } from '../../../../services/googleMaps.service.js';
 import { resolveFranchiseForZone, applyFranchisePricing } from '../../franchise/services/franchiseResolver.service.js';
 
@@ -115,9 +115,10 @@ export async function calculateOrderPricing(userId, dto) {
     }
   }
   // Lets the cart show why the order cannot be placed; createOrder enforces the same rule.
-  const deliveryUnavailableMessage = Number.isFinite(distanceKm)
-    ? await getDeliveryRangeError(distanceKm)
-    : null;
+  const deliveryUnavailableMessage =
+    (await getRestaurantRadiusError(restaurant)) ||
+    (await getServiceAreaError(dto?.deliveryAddress?.location?.coordinates)) ||
+    (Number.isFinite(distanceKm) ? await getDeliveryRangeError(distanceKm) : null);
   let deliveryFee = 0;
   let deliveryFeeBreakdown = null;
   if (

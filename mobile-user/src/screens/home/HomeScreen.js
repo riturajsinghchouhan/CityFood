@@ -419,7 +419,12 @@ function HomeScreen() {
         showSkeleton={landing.loadingLandingConfig}
       />
 
-      <MealsUnderSection config={landing.mealsUnderConfig} zoneId={zoneId} />
+      <MealsUnderSection
+        config={landing.mealsUnderConfig}
+        zoneId={zoneId}
+        isOutOfService={isOutOfService}
+        serviceUnavailableMessage={serviceUnavailableMessage}
+      />
 
       <View style={styles.restaurantsTop}>
         <GourmetSection restaurants={gourmet} />
