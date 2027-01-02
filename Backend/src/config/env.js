@@ -47,14 +47,14 @@ export const config = {
     otpRateWindow: Number(process.env.OTP_RATE_WINDOW || 600),
     useDefaultOtp: process.env.USE_DEFAULT_OTP === 'true',
 
-    // SMSWala India
-    smsWalaApiUrl: process.env.SMSWALA_API_URL || 'https://sms.smswala.in/app/smsapi/index.php',
-    smsWalaApiKey: process.env.SMSWALA_API_KEY,
-    smsWalaCampaignId: process.env.SMSWALA_CAMPAIGN_ID || '16541',
-    smsWalaRouteId: process.env.SMSWALA_ROUTE_ID || '30',
-    smsWalaSenderId: process.env.SMSWALA_SENDER_ID,
-    smsWalaTemplateId: process.env.SMSWALA_TEMPLATE_ID,
-    smsWalaPeId: process.env.SMSWALA_PE_ID,
+    // SMS gateway (BusinessLead)
+    smsApiUrl: process.env.SMS_API_URL || 'https://login.businesslead.co.in/api/mt/SendSMS',
+    smsUser: process.env.SMS_USER,
+    smsPassword: process.env.SMS_PASSWORD,
+    smsRoute: process.env.SMS_ROUTE || '6',
+    smsSenderId: process.env.SMS_SENDER_ID,
+    smsTemplateId: process.env.SMS_TEMPLATE_ID,
+    smsPeId: process.env.SMS_PE_ID,
 
     // Rate limiting
     rateLimitWindowMinutes: Number(process.env.RATE_LIMIT_WINDOW || 15),
@@ -154,13 +154,13 @@ export const updateConfig = () => {
     config.otpRateLimit = Number(process.env.OTP_RATE_LIMIT || config.otpRateLimit);
     config.otpRateWindow = Number(process.env.OTP_RATE_WINDOW || config.otpRateWindow);
     config.useDefaultOtp = process.env.USE_DEFAULT_OTP === 'true';
-    config.smsWalaApiUrl = process.env.SMSWALA_API_URL || config.smsWalaApiUrl;
-    config.smsWalaApiKey = process.env.SMSWALA_API_KEY || config.smsWalaApiKey;
-    config.smsWalaCampaignId = process.env.SMSWALA_CAMPAIGN_ID || config.smsWalaCampaignId;
-    config.smsWalaRouteId = process.env.SMSWALA_ROUTE_ID || config.smsWalaRouteId;
-    config.smsWalaSenderId = process.env.SMSWALA_SENDER_ID || config.smsWalaSenderId;
-    config.smsWalaTemplateId = process.env.SMSWALA_TEMPLATE_ID || config.smsWalaTemplateId;
-    config.smsWalaPeId = process.env.SMSWALA_PE_ID || config.smsWalaPeId;
+    config.smsApiUrl = process.env.SMS_API_URL || config.smsApiUrl;
+    config.smsUser = process.env.SMS_USER || config.smsUser;
+    config.smsPassword = process.env.SMS_PASSWORD || config.smsPassword;
+    config.smsRoute = process.env.SMS_ROUTE || config.smsRoute;
+    config.smsSenderId = process.env.SMS_SENDER_ID || config.smsSenderId;
+    config.smsTemplateId = process.env.SMS_TEMPLATE_ID || config.smsTemplateId;
+    config.smsPeId = process.env.SMS_PE_ID || config.smsPeId;
     config.rateLimitWindowMinutes = Number(process.env.RATE_LIMIT_WINDOW || config.rateLimitWindowMinutes);
     config.rateLimitMaxRequests = Number(process.env.RATE_LIMIT_MAX || config.rateLimitMaxRequests);
     config.authRateLimitWindowMinutes = Number(process.env.AUTH_RATE_LIMIT_WINDOW || config.authRateLimitWindowMinutes);

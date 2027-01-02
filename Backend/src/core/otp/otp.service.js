@@ -16,21 +16,22 @@ const maskPhone = (phone) => {
 };
 
 /**
- * Sends a DLT-approved OTP message through SMSWala India.
- * Form-encoded POST keeps the API key out of request URLs and application logs.
+ * Sends the DLT-approved OTP message through the BusinessLead SMS gateway.
+ * The gateway only accepts credentials in the query string, so never log the request URL.
  */
-const sendSmsViaSmsWala = async (phone, otp) => {
+const sendOtpSms = async (phone, otp) => {
     const requiredConfig = {
-        SMSWALA_API_KEY: config.smsWalaApiKey,
-        SMSWALA_SENDER_ID: config.smsWalaSenderId,
-        SMSWALA_TEMPLATE_ID: config.smsWalaTemplateId,
-        SMSWALA_PE_ID: config.smsWalaPeId,
+        SMS_USER: config.smsUser,
+        SMS_PASSWORD: config.smsPassword,
+        SMS_SENDER_ID: config.smsSenderId,
+        SMS_TEMPLATE_ID: config.smsTemplateId,
+        SMS_PE_ID: config.smsPeId,
     };
     const missing = Object.entries(requiredConfig)
         .filter(([, value]) => !String(value || '').trim())
         .map(([key]) => key);
     if (missing.length > 0) {
-        throw new Error(`SMSWala configuration missing: ${missing.join(', ')}`);
+        throw new Error(`SMS configuration missing: ${missing.join(', ')}`);
     }
 
     const digits = String(phone || '').replace(/\D/g, '');
@@ -39,42 +40,41 @@ const sendSmsViaSmsWala = async (phone, otp) => {
         throw new ValidationError('A valid Indian mobile number is required');
     }
 
-    const form = new URLSearchParams({
-        key: config.smsWalaApiKey,
-        campaign: String(config.smsWalaCampaignId || '16541'),
-        routeid: String(config.smsWalaRouteId || '30'),
-        type: 'text',
-        contacts: mobile,
-        senderid: config.smsWalaSenderId,
-        msg: `Welcome to TUGGO IT Services, Your OTP is ${otp} for Verification.`,
-        template_id: config.smsWalaTemplateId,
-        pe_id: config.smsWalaPeId,
-    });
+    const url = new URL(config.smsApiUrl);
+    url.search = new URLSearchParams({
+        user: config.smsUser,
+        password: config.smsPassword,
+        senderid: config.smsSenderId,
+        channel: 'Trans',
+        DCS: '0',
+        flashsms: '0',
+        number: `91${mobile}`,
+        // Must match the approved DLT template exactly, otherwise operators drop the SMS.
+        text: `Dear Customer, Your CITYFOOD login OTP is ${otp}. It is valid for 5 minutes. Please do not share it with anyone. CTFOD`,
+        route: String(config.smsRoute),
+        Peid: config.smsPeId,
+        DLTTemplateId: config.smsTemplateId,
+    }).toString();
 
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 10000);
     try {
-        logger.info(`[SMS] Sending OTP to ${maskPhone(mobile)} via SMSWala...`);
-        const response = await fetch(config.smsWalaApiUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: form.toString(),
-            signal: controller.signal,
-        });
-        const resultText = (await response.text()).trim();
-        const indicatesFailure = /\b(error|invalid|failed|failure|insufficient|unauthori[sz]ed)\b/i.test(resultText);
+        logger.info(`[SMS] Sending OTP to ${maskPhone(mobile)}...`);
+        const response = await fetch(url, { signal: controller.signal });
+        const result = await response.json().catch(() => null);
 
-        if (!response.ok || !resultText || indicatesFailure) {
-            logger.error(`[SMS] SMSWala rejected OTP for ${maskPhone(mobile)} (HTTP ${response.status})`);
+        // The gateway answers HTTP 200 even on failure; only ErrorCode "000" means accepted.
+        if (!response.ok || Number(result?.ErrorCode ?? NaN) !== 0) {
+            logger.error(`[SMS] Gateway rejected OTP for ${maskPhone(mobile)} (HTTP ${response.status}, code ${result?.ErrorCode ?? 'n/a'}: ${result?.ErrorMessage ?? 'unexpected response'})`);
             throw new Error('SMS provider rejected the OTP request');
         }
 
-        logger.info(`[SMS] OTP accepted by SMSWala for ${maskPhone(mobile)}`);
+        logger.info(`[SMS] OTP accepted by gateway for ${maskPhone(mobile)} (job ${result.JobId ?? 'n/a'})`);
     } catch (error) {
         const message = error?.name === 'AbortError'
             ? 'SMS provider request timed out'
             : error.message;
-        logger.error(`[SMS] SMSWala OTP delivery failed for ${maskPhone(mobile)}: ${message}`);
+        logger.error(`[SMS] OTP delivery failed for ${maskPhone(mobile)}: ${message}`);
         throw new Error(message);
     } finally {
         clearTimeout(timeoutId);
@@ -139,7 +139,7 @@ export const createOrUpdateOtp = async (phone) => {
 
     // Only send SMS if not in default OTP mode
     if (!config.useDefaultOtp && !phone.endsWith('9755633147') && !phone.endsWith('8624862400')) {
-        await sendSmsViaSmsWala(phone, otp);
+        await sendOtpSms(phone, otp);
     }
 
     return otp;
