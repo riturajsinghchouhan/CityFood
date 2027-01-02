@@ -10,13 +10,16 @@ import useAppBackNavigation from "@food/hooks/useAppBackNavigation";
 import { API_BASE_URL } from "@food/api/config";
 import { smartFilter } from "@/shared/utils/fuzzySearch";
 
+// Categories already loaded, per zone: the skeleton only shows the first time.
+const loadedCategories = new Map()
+
 export default function Categories() {
   const navigate = useNavigate();
   const goBack = useAppBackNavigation();
-  const [categories, setCategories] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [searchQuery, setSearchQuery] = useState("");
   const { location, zoneId } = useAppLocation();
+  const [categories, setCategories] = useState(() => loadedCategories.get(zoneId || "") || []);
+  const [loading, setLoading] = useState(() => !loadedCategories.has(zoneId || ""));
+  const [searchQuery, setSearchQuery] = useState("");
 
   const BACKEND_ORIGIN = useMemo(() => API_BASE_URL.replace(/\/api(\/v\d+)?\/?$/, ""), []);
 
@@ -41,7 +44,9 @@ export default function Categories() {
   useEffect(() => {
     const fetchCategories = async () => {
       try {
-        setLoading(true);
+        const cached = loadedCategories.get(zoneId || "");
+        if (cached) setCategories(cached);
+        setLoading(!cached);
         const data = await getPublicCategories(zoneId || null);
         const list = data?.categories || (Array.isArray(data) ? data : []);
 
@@ -54,6 +59,7 @@ export default function Categories() {
             type: cat?.type || "",
           }));
           setCategories(transformed);
+          if (transformed.length > 0) loadedCategories.set(zoneId || "", transformed);
         }
       } catch (error) {
         console.error("Error fetching categories:", error);

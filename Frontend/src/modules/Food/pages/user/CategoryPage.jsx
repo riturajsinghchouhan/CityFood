@@ -43,6 +43,13 @@ const CATEGORY_PAGE_FILTERS_STORAGE_KEY = "food-category-page-filters-v1"
 
 
 
+// Loaded data survives leaving the page, per zone. Every category uses the same restaurants,
+// so the skeleton only shows on the first open; later visits refresh behind this copy.
+const categoryPageCache = new Map()
+const getPageCache = (zoneId) => categoryPageCache.get(zoneId || "")
+const savePageCache = (zoneId, patch) =>
+  categoryPageCache.set(zoneId || "", { ...getPageCache(zoneId), ...patch })
+
 export default function CategoryPage() {
   const { category } = useParams()
   const navigate = useNavigate()
@@ -66,14 +73,15 @@ export default function CategoryPage() {
   const hasRestoredCategoryFiltersRef = useRef(false)
 
   // State for categories from admin
-  const [categories, setCategories] = useState([])
-  const [loadingCategories, setLoadingCategories] = useState(true)
+  const [initialCache] = useState(() => getPageCache(zoneId) || {})
+  const [categories, setCategories] = useState(initialCache.categories || [])
+  const [loadingCategories, setLoadingCategories] = useState(!initialCache.categories)
 
-  const [restaurantsData, setRestaurantsData] = useState([])
-  const [loadingRestaurants, setLoadingRestaurants] = useState(true)
+  const [restaurantsData, setRestaurantsData] = useState(initialCache.restaurants || [])
+  const [loadingRestaurants, setLoadingRestaurants] = useState(!initialCache.restaurants)
   const [isEnrichingMenus, setIsEnrichingMenus] = useState(false)
-  const [approvedFoodsData, setApprovedFoodsData] = useState([])
-  const [categoryKeywords, setCategoryKeywords] = useState({})
+  const [approvedFoodsData, setApprovedFoodsData] = useState(initialCache.approvedFoods || [])
+  const [categoryKeywords, setCategoryKeywords] = useState(initialCache.categoryKeywords || {})
   const showCategorySkeleton = useDelayedLoading(loadingCategories)
   const deferredSearchQuery = useDeferredValue(searchQuery)
   const [visibleCount, setVisibleCount] = useState(20)
@@ -242,6 +250,7 @@ export default function CategoryPage() {
       const foods = await fetchApprovedFoods()
       if (!cancelled) {
         setApprovedFoodsData(Array.isArray(foods) ? foods : [])
+        if (foods?.length) savePageCache(zoneId, { approvedFoods: foods })
       }
     })()
 
@@ -560,8 +569,13 @@ export default function CategoryPage() {
     let isCancelled = false;
 
     const fetchCategories = async () => {
+      const cached = getPageCache(zoneId)
       try {
-        setLoadingCategories(true)
+        if (cached?.categories) {
+          setCategories(cached.categories)
+          setCategoryKeywords(cached.categoryKeywords)
+        }
+        setLoadingCategories(!cached?.categories)
         const data = await getPublicCategories(zoneId || null)
 
         if (isCancelled) return;
@@ -595,6 +609,7 @@ export default function CategoryPage() {
           })
 
           setCategoryKeywords(keywordsMap)
+          savePageCache(zoneId, { categories: transformedCategories, categoryKeywords: keywordsMap })
         } else {
           // Keep default "All" category on error
           setCategories([{ id: 'all', name: "All", image: null, slug: 'all' }])
@@ -603,7 +618,7 @@ export default function CategoryPage() {
         if (isCancelled) return;
         debugError('Error fetching categories:', error)
         // Keep default "All" category on error
-        setCategories([{ id: 'all', name: "All", image: null, slug: 'all' }])
+        if (!cached?.categories) setCategories([{ id: 'all', name: "All", image: null, slug: 'all' }])
       } finally {
         if (!isCancelled) setLoadingCategories(false)
       }
@@ -800,8 +815,10 @@ export default function CategoryPage() {
   // Fetch restaurants from API
   useEffect(() => {
     const fetchRestaurants = async () => {
+      const cachedRestaurants = getPageCache(zoneId)?.restaurants
       try {
-        setLoadingRestaurants(true)
+        if (cachedRestaurants) setRestaurantsData(cachedRestaurants)
+        setLoadingRestaurants(!cachedRestaurants)
         const params = {}
         if (zoneId) {
           params.zoneId = zoneId
@@ -902,11 +919,14 @@ export default function CategoryPage() {
               }
             }).filter(Boolean)
 
-          startTransition(() => {
-            setRestaurantsData(restaurantsWithIds)
-          })
+          // With a cached list on screen, swap only once the new one has its menus.
+          if (!cachedRestaurants) {
+            startTransition(() => {
+              setRestaurantsData(restaurantsWithIds)
+            })
+          }
 
-          setIsEnrichingMenus(true)
+          setIsEnrichingMenus(!cachedRestaurants)
           const enrichmentRequestId = ++menuEnrichmentRequestRef.current
           void (async () => {
             try {
@@ -999,6 +1019,7 @@ export default function CategoryPage() {
               }
 
               if (enrichmentRequestId === menuEnrichmentRequestRef.current) {
+                savePageCache(zoneId, { restaurants: transformedRestaurants })
                 startTransition(() => {
                   setRestaurantsData(transformedRestaurants)
                 })
@@ -1014,7 +1035,7 @@ export default function CategoryPage() {
         }
       } catch (error) {
         debugError('Error fetching restaurants:', error)
-        setRestaurantsData([])
+        if (!cachedRestaurants) setRestaurantsData([])
       } finally {
         setLoadingRestaurants(false)
       }
