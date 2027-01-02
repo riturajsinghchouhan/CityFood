@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom"
 import { Input } from "@food/components/ui/input"
 import { Button } from "@food/components/ui/button"
 import { Label } from "@food/components/ui/label"
-import { Image as ImageIcon, Upload, Clock, Calendar as CalendarIcon, Sparkles, X, LogOut, FileText } from "lucide-react"
+import { Image as ImageIcon, Upload, Clock, Calendar as CalendarIcon, Sparkles, X, LogOut, FileText, Check } from "lucide-react"
 import { Popover, PopoverContent, PopoverTrigger } from "@food/components/ui/popover"
 import { Calendar } from "@food/components/ui/calendar"
 import {
@@ -30,6 +30,12 @@ const debugLog = (...args) => {}
 const debugWarn = (...args) => {}
 const debugError = (...args) => {}
 
+
+const ONBOARDING_STEPS = [
+  { title: "Restaurant details", description: "Owner, contact and location" },
+  { title: "Photo & timings", description: "Profile image and open days" },
+  { title: "Documents & bank", description: "PAN, GST, FSSAI and bank account" },
+]
 
 const daysOfWeek = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 
@@ -1739,7 +1745,7 @@ export default function RestaurantOnboarding() {
     <div className="space-y-6">
       <section className="bg-white p-4 sm:p-6 rounded-md">
         <h2 className="text-lg font-semibold text-black mb-4">Restaurant information</h2>
-        <div className="space-y-3">
+        <div className="space-y-3 lg:grid lg:grid-cols-2 lg:gap-x-6 lg:gap-y-4 lg:space-y-0">
           <div>
             <Label className="text-xs text-gray-700">Restaurant name*</Label>
             <Input
@@ -1788,7 +1794,7 @@ export default function RestaurantOnboarding() {
         <p className="text-sm text-gray-600 mb-4">
           These details will be used for all business communications and updates.
         </p>
-        <div className="space-y-4">
+        <div className="space-y-4 lg:grid lg:grid-cols-3 lg:gap-4 lg:space-y-0">
           <div>
             <Label className="text-xs text-gray-700">Full name*</Label>
             <Input
@@ -1862,11 +1868,11 @@ export default function RestaurantOnboarding() {
             support.
           </p>
         </div>
-        <div className="space-y-3">
-          <p className="text-sm text-gray-700">
+        <div className="space-y-3 lg:grid lg:grid-cols-2 lg:gap-x-6 lg:gap-y-4 lg:space-y-0">
+          <p className="text-sm text-gray-700 lg:col-span-2">
             Add your restaurant's location for order pick-up.
           </p>
-          <div className="relative">
+          <div className="relative lg:col-span-2">
             <Label className="text-xs text-gray-700">Search location</Label>
             <div className="relative">
               <Input
@@ -2046,11 +2052,11 @@ export default function RestaurantOnboarding() {
               disabled={!isEditing}
             />
           </div>
-          <p className="text-[11px] text-gray-500 mt-1">
+          <p className="text-[11px] text-gray-500 mt-1 lg:col-span-2">
             Please ensure that this address is the same as mentioned on your FSSAI license.
           </p>
 
-          <div className="pt-2">
+          <div className="pt-2 lg:col-span-2">
             <Label className="text-xs text-gray-700">Service zone*</Label>
             <select
               value={step1.zoneId || ""}
@@ -2324,7 +2330,7 @@ export default function RestaurantOnboarding() {
                 </button>
               )}
             </div>
-            <div className="flex-1 flex-col flex items-center justify-between gap-3">
+            <div className="flex-1 flex-col flex items-center lg:items-start justify-between gap-3">
               <div className="flex flex-col">
                 <span className="text-xs font-medium text-gray-900">Upload profile image</span>
                 <span className="text-[11px] text-gray-500">
@@ -2338,7 +2344,7 @@ export default function RestaurantOnboarding() {
           <Button
             type="button"
             variant="outline"
-            className="w-full text-xs"
+            className="w-full text-xs lg:w-auto lg:px-8"
             onClick={() =>
               openImageSourcePicker({
                 title: "Upload profile image",
@@ -2423,10 +2429,11 @@ export default function RestaurantOnboarding() {
                   key={day}
                   type="button"
                   onClick={() => toggleDay(day)}
-                  className={`aspect-square flex items-center justify-center rounded-md text-[11px] font-medium ${active ? "bg-black text-white" : "bg-gray-100 text-gray-800"
+                  className={`aspect-square md:aspect-auto md:h-11 flex items-center justify-center rounded-md text-[11px] font-medium ${active ? "bg-black text-white" : "bg-gray-100 text-gray-800"
                     }`}
                 >
-                  {day.charAt(0)}
+                  <span className="md:hidden">{day.charAt(0)}</span>
+                  <span className="hidden md:inline">{day.slice(0, 3)}</span>
                 </button>
               )
             })}
@@ -2469,7 +2476,7 @@ export default function RestaurantOnboarding() {
           <Button
             type="button"
             variant="outline"
-            className="mt-2 w-full text-xs"
+            className="mt-2 w-full text-xs lg:w-auto lg:px-8"
             onClick={() =>
               openImageSourcePicker({
                 title: "Upload PAN image",
@@ -2493,7 +2500,7 @@ export default function RestaurantOnboarding() {
             }}
           />
           {step3.panImage && (
-            <div className="mt-3 relative aspect-4/3 rounded-md overflow-hidden bg-gray-100">
+            <div className="mt-3 relative aspect-4/3 md:max-w-sm rounded-md overflow-hidden bg-gray-100">
               {getPreviewImageUrl(step3.panImage) ? (
                 <img
                   src={getPreviewImageUrl(step3.panImage)}
@@ -2570,7 +2577,7 @@ export default function RestaurantOnboarding() {
             <Button
               type="button"
               variant="outline"
-              className="w-full text-xs"
+              className="w-full text-xs lg:w-auto lg:px-8"
               onClick={() =>
                 openImageSourcePicker({
                   title: "Upload GST image",
@@ -2594,7 +2601,7 @@ export default function RestaurantOnboarding() {
               }}
             />
             {step3.gstImage && (
-              <div className="mt-3 relative aspect-4/3 rounded-md overflow-hidden bg-gray-100">
+              <div className="mt-3 relative aspect-4/3 md:max-w-sm rounded-md overflow-hidden bg-gray-100">
                 {getPreviewImageUrl(step3.gstImage) ? (
                   <img
                     src={getPreviewImageUrl(step3.gstImage)}
@@ -2625,7 +2632,7 @@ export default function RestaurantOnboarding() {
 
       <section className="bg-white p-4 sm:p-6 rounded-md space-y-4">
         <h2 className="text-lg font-semibold text-black">FSSAI details</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:items-end">
           <Input
             value={step3.fssaiNumber || ""}
             onChange={(e) =>
@@ -2681,7 +2688,7 @@ export default function RestaurantOnboarding() {
         <Button
           type="button"
           variant="outline"
-          className="w-full text-xs"
+          className="w-full text-xs lg:w-auto lg:px-8"
           onClick={() =>
             openImageSourcePicker({
               title: "Upload FSSAI image",
@@ -2705,7 +2712,7 @@ export default function RestaurantOnboarding() {
           }}
         />
         {step3.fssaiImage && (
-          <div className="mt-3 relative aspect-4/3 rounded-md overflow-hidden bg-gray-100">
+          <div className="mt-3 relative aspect-4/3 md:max-w-sm rounded-md overflow-hidden bg-gray-100">
             {getPreviewImageUrl(step3.fssaiImage) ? (
               <img
                 src={getPreviewImageUrl(step3.fssaiImage)}
@@ -2791,8 +2798,8 @@ export default function RestaurantOnboarding() {
 
   return (
     <LocalizationProvider dateAdapter={AdapterDayjs}>
-      <div className="min-h-full bg-gray-100 flex flex-col">
-        <header className="px-4 py-4 sm:px-6 sm:py-5 bg-white flex items-center justify-between border-b">
+      <div className="min-h-full lg:min-h-screen bg-gray-100 flex flex-col">
+        <header className="px-4 py-4 sm:px-6 sm:py-5 bg-white flex items-center justify-between border-b lg:sticky lg:top-0 lg:z-30 lg:px-10 lg:py-4">
           <div className="flex items-center gap-3">
             <button
               onClick={() => navigate("/food/restaurant/explore")}
@@ -2801,7 +2808,7 @@ export default function RestaurantOnboarding() {
             >
               <X className="w-5 h-5 text-gray-600" />
             </button>
-            <div className="text-sm font-semibold text-black">Restaurant onboarding</div>
+            <div className="text-sm lg:text-lg font-semibold text-black">Restaurant onboarding</div>
           </div>
           <div className="flex items-center gap-3">
             {!loading && !isEditing && (
@@ -2817,7 +2824,7 @@ export default function RestaurantOnboarding() {
               </Button>
             )}
             <div className="flex items-center gap-3">
-              <div className="text-[10px] text-gray-500 font-bold uppercase tracking-wider text-right">
+              <div className="text-[10px] text-gray-500 font-bold uppercase tracking-wider text-right lg:hidden">
                 Step {step} of 3
               </div>
               <Button
@@ -2835,8 +2842,40 @@ export default function RestaurantOnboarding() {
 
         </header>
 
+        <div className="flex-1 flex flex-col lg:grid lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-8 lg:items-start lg:w-full lg:max-w-6xl lg:mx-auto lg:px-10 lg:py-8">
+        {/* Desktop-only progress sidebar; mobile shows "Step x of 3" in the header */}
+        <aside className="hidden lg:block sticky top-24 bg-white rounded-xl border border-gray-200 p-5">
+          <p className="text-xs font-medium text-gray-500 mb-4">Step {step} of 3</p>
+          <ol className="space-y-5">
+            {ONBOARDING_STEPS.map(({ title, description }, index) => {
+              const number = index + 1
+              const isCurrent = number === step
+              const isDone = number < step
+              return (
+                <li key={title} className="flex gap-3" aria-current={isCurrent ? "step" : undefined}>
+                  <span
+                    className={`h-8 w-8 shrink-0 rounded-full flex items-center justify-center text-xs font-semibold ${
+                      isCurrent
+                        ? "bg-black text-white"
+                        : isDone
+                          ? "bg-green-600 text-white"
+                          : "bg-gray-100 text-gray-500"
+                    }`}
+                  >
+                    {isDone ? <Check className="w-4 h-4" aria-label="Completed" /> : number}
+                  </span>
+                  <div>
+                    <p className={`text-sm font-semibold ${isCurrent ? "text-black" : "text-gray-600"}`}>{title}</p>
+                    <p className="text-xs text-gray-500 mt-0.5">{description}</p>
+                  </div>
+                </li>
+              )
+            })}
+          </ol>
+        </aside>
+
         <main
-          className="flex-1 px-4 sm:px-6 py-4 space-y-4"
+          className="flex-1 px-4 sm:px-6 py-4 space-y-4 lg:p-0 lg:min-w-0"
           style={{ paddingBottom: keyboardInset ? `${keyboardInset + 20}px` : undefined }}
           onFocusCapture={(e) => {
             const target = e.target
@@ -2855,6 +2894,7 @@ export default function RestaurantOnboarding() {
             </div>
           )}
         </main>
+        </div>
 
         <ImageSourcePicker
           isOpen={sourcePicker.isOpen}
@@ -2866,13 +2906,13 @@ export default function RestaurantOnboarding() {
         />
 
         {error && (
-          <div className="px-4 sm:px-6 pb-2 text-xs text-red-600">
+          <div className="px-4 sm:px-6 pb-2 text-xs text-red-600 lg:w-full lg:max-w-6xl lg:mx-auto lg:px-10 lg:pb-4 lg:text-sm lg:text-right">
             {error}
           </div>
         )}
 
-        <footer className={`px-4 sm:px-6 py-3 bg-white ${keyboardInset ? "hidden" : ""}`}>
-          <div className="flex justify-between items-center">
+        <footer className={`px-4 sm:px-6 py-3 bg-white lg:sticky lg:bottom-0 lg:z-20 lg:border-t lg:px-0 lg:py-4 ${keyboardInset ? "hidden" : ""}`}>
+          <div className="flex justify-between items-center lg:max-w-6xl lg:mx-auto lg:px-10">
             <Button
               variant="ghost"
               disabled={step === 1 || saving}

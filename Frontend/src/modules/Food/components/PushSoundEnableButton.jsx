@@ -27,12 +27,16 @@ export default function PushSoundEnableButton() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isMobile, setIsMobile] = useState(() => isMobileDevice());
   const isAdminRoute = location.pathname.startsWith("/admin") || location.pathname.startsWith("/franchise");
+  // The prompt has no dismiss action and would cover the actions on these pages.
+  const isPromptHiddenRoute = ["/food/restaurant/onboarding", "/food/restaurant/otp"].some((path) =>
+    location.pathname.startsWith(path),
+  );
   const shouldShowPrompt = useMemo(() => {
     if (isMobile) return false;
-    if (isAdminRoute) return false;
+    if (isAdminRoute || isPromptHiddenRoute) return false;
     if (permission === "denied") return false;
     return permission !== "granted" || !enabled;
-  }, [enabled, isAdminRoute, isMobile, permission]);
+  }, [enabled, isAdminRoute, isPromptHiddenRoute, isMobile, permission]);
 
   useEffect(() => {
     const syncState = () => {

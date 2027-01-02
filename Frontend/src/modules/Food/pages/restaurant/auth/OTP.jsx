@@ -1,9 +1,10 @@
 import { useState, useEffect, useRef } from "react"
 import { useNavigate } from "react-router-dom"
-import { motion, AnimatePresence } from "framer-motion"
-import { ArrowLeft, ShieldCheck, Timer, RefreshCw, Store, CheckCircle2, AlertCircle, Loader2 } from "lucide-react"
+import { motion } from "framer-motion"
+import { ArrowLeft, ArrowRight, Timer, RefreshCw, Loader2 } from "lucide-react"
 import { toast } from "sonner"
 import { restaurantAPI } from "@food/api"
+import RestaurantAuthLayout from "@food/components/restaurant/RestaurantAuthLayout"
 import {
   setAuthData as setRestaurantAuthData,
   setRestaurantPendingPhone,
@@ -17,11 +18,8 @@ export default function RestaurantOTP() {
   const [resendTimer, setResendTimer] = useState(0)
   const [authData, setAuthData] = useState(null)
   const [contactInfo, setContactInfo] = useState("")
-  const [focusedIndex, setFocusedIndex] = useState(null)
   const inputRefs = useRef([])
   const hasSubmittedRef = useRef(false)
-
-  const primaryColor = "#7e3866"
 
   useEffect(() => {
     const stored = sessionStorage.getItem("restaurantAuthData")
@@ -78,7 +76,7 @@ export default function RestaurantOTP() {
     return () => {
       inputs.forEach(input => input.removeEventListener('focus', handleFocus));
     };
-  }, [])
+  }, [authData]) // inputs only render once authData is loaded
 
   const handleChange = (index, value) => {
     if (value && !/^\d$/.test(value)) return
@@ -244,122 +242,97 @@ export default function RestaurantOTP() {
   if (!authData) return null
 
   return (
-    <div className="min-h-[100dvh] bg-[#F7F7F7] dark:bg-[#0A0A0A] flex flex-col relative overflow-hidden font-['Poppins']">
-      {/* iOS Keyboard Push-up Fix */}
-      <style>{`
-        @supports (-webkit-touch-callout: none) {
-          body, html {
-            height: -webkit-fill-available;
-            overscroll-behavior-y: none;
-          }
-          .min-h-\\[100dvh\\] {
-            min-height: -webkit-fill-available !important;
-          }
-          input:focus {
-            scroll-margin-bottom: 50vh;
-          }
-        }
-      `}</style>
-      
-      {/* Decorative Background Elements */}
-      <div className="absolute top-0 left-0 w-full h-[600px] bg-gradient-to-b from-primary/10 via-primary/5 to-transparent pointer-events-none" />
-      <div className="absolute top-[-100px] right-[-100px] w-[500px] h-[500px] bg-primary/5 rounded-full blur-[120px] pointer-events-none" />
-      <div className="absolute bottom-[-100px] left-[-100px] w-[400px] h-[400px] bg-primary/5 rounded-full blur-[120px] pointer-events-none" />
-
-      {/* Header / Back */}
-      <div className="relative z-20 px-6 py-8 flex items-center">
-        <motion.button
-          whileHover={{ x: -4 }}
-          whileTap={{ scale: 0.9 }}
-          onClick={() => navigate("/food/restaurant/login")}
-          className="p-3 bg-white dark:bg-[#1a1a1a] shadow-xl shadow-primary/10 rounded-2xl text-primary border border-primary/5 outline-none"
-        >
-          <ArrowLeft className="w-5 h-5" />
-        </motion.button>
-      </div>
-
-      <div className="flex-1 flex flex-col items-center justify-center px-6 pb-20 relative z-10">
+    <RestaurantAuthLayout>
+      <div className="relative z-20 px-5 sm:px-6 mt-4 lg:w-full lg:max-w-[500px]">
         <motion.div
-          initial={{ opacity: 0, y: 30 }}
+          initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="w-full max-w-[440px]"
+          transition={{ duration: 0.5, delay: 0.1 }}
+          className="w-full bg-white/95 backdrop-blur-md rounded-[2.5rem] sm:rounded-[44px] shadow-[0_15px_45px_rgba(0,0,0,0.06)] border border-white p-6 sm:p-8"
         >
-          {/* Icon & Title */}
-          <div className="text-center mb-12">
-            <motion.div
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              transition={{ type: "spring", stiffness: 200, damping: 15 }}
-              className="w-20 h-20 bg-primary rounded-[2rem] flex items-center justify-center mx-auto mb-6 shadow-2xl shadow-primary/30 relative"
-            >
-              <ShieldCheck className="text-white w-10 h-10" />
-            </motion.div>
-
-            <h1 className="text-4xl font-black text-primary font-['Outfit'] tracking-tight mb-3">
-              Verify Account
+          <div className="text-center mb-6">
+            <h1 className="text-3xl sm:text-[34px] font-black text-[#111827] tracking-tight font-['Outfit']">
+              Verify <span className="text-[#D3122A]">OTP</span>
             </h1>
-            <p className="text-gray-500 dark:text-gray-400 font-medium">
+            <p className="text-[14px] sm:text-[15px] text-[#64748b] font-medium leading-relaxed mt-2">
               We've sent a 6-digit code to <br />
-              <span className="text-primary font-bold">{contactInfo}</span>
+              <span className="text-[#111827] font-bold">{contactInfo}</span>
             </p>
+            <button
+              type="button"
+              onClick={() => navigate("/food/restaurant/login")}
+              className="mt-2 inline-flex items-center gap-1 text-[13px] font-bold text-[#D3122A] hover:text-[#B00A25] hover:underline"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              {authData.method === "email" ? "Change email" : "Change number"}
+            </button>
           </div>
 
-          {/* OTP Input Card */}
-          <div className="bg-white/80 dark:bg-[#1a1a1a]/80 backdrop-blur-2xl rounded-[3rem] p-10 shadow-[0_40px_80px_-20px_rgba(126,56,102,0.2)] border border-white/20 dark:border-gray-800">
-            <div className="grid grid-cols-6 gap-3 mb-10">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault()
+              handleVerify()
+            }}
+          >
+            <div className="grid grid-cols-6 gap-2 sm:gap-3">
               {otp.map((digit, index) => (
-                <div key={index} className="relative group">
-                  <input
-                    ref={(el) => (inputRefs.current[index] = el)}
-                    type="tel"
-                    maxLength={1}
-                    value={digit}
-                    onChange={(e) => handleChange(index, e.target.value)}
-                    onKeyDown={(e) => handleKeyDown(index, e)}
-                    onFocus={() => setFocusedIndex(index)}
-                    onBlur={() => setFocusedIndex(null)}
-                    className={`w-full aspect-square bg-gray-100 dark:bg-gray-800/50 text-center text-3xl font-black text-primary border-2 border-gray-200 dark:border-gray-700 rounded-2xl outline-none transition-all ${focusedIndex === index
-                        ? "border-primary bg-white dark:bg-gray-900 scale-105 shadow-[0_10px_30px_rgba(126,56,102,0.1)]"
-                        : "hover:border-gray-300 dark:hover:border-gray-600"
-                      }`}
-                  />
-                  <div className={`absolute -bottom-1 left-1/2 -translate-x-1/2 w-8 h-1 rounded-full transition-all duration-300 ${focusedIndex === index ? "bg-primary opacity-100" : "bg-gray-200 opacity-0"}`} />
-                </div>
+                <input
+                  key={index}
+                  ref={(el) => (inputRefs.current[index] = el)}
+                  type="tel"
+                  inputMode="numeric"
+                  autoComplete={index === 0 ? "one-time-code" : "off"}
+                  aria-label={`OTP digit ${index + 1}`}
+                  maxLength={1}
+                  value={digit}
+                  onChange={(e) => handleChange(index, e.target.value)}
+                  onKeyDown={(e) => handleKeyDown(index, e)}
+                  className="w-full min-w-0 h-13 sm:h-14 bg-white text-center text-xl sm:text-2xl font-bold text-[#111827] border border-gray-200 rounded-2xl outline-none transition-all focus:border-[#D3122A]/70 focus:ring-2 focus:ring-[#D3122A]/10"
+                />
               ))}
             </div>
 
             <button
-              onClick={() => handleVerify()}
+              type="submit"
               disabled={isLoading || !isOtpComplete}
-              className="w-full py-4.5 bg-primary hover:bg-[#6a2f56] disabled:bg-gray-200 dark:disabled:bg-gray-800 disabled:text-gray-400 text-white rounded-2xl font-bold text-lg shadow-xl shadow-primary/20 transition-all active:scale-[0.98] flex items-center justify-center gap-2 mb-8"
+              className="w-full py-4 rounded-full font-bold text-white text-[17px] tracking-wide bg-gradient-to-r from-[#C80F2E] via-[#D3122A] to-[#B00A25] hover:brightness-105 active:scale-[0.98] shadow-[0_12px_28px_rgba(211,18,42,0.36)] disabled:opacity-50 disabled:shadow-none transition-all flex items-center justify-center gap-2 mt-6 cursor-pointer"
             >
-              {isLoading ? <Loader2 className="w-6 h-6 animate-spin" /> : "Verify & Continue"}
-            </button>
-
-            {/* Resend Logic */}
-            <div className="text-center">
-              {resendTimer > 0 ? (
-                <p className="text-sm text-gray-400 font-medium flex items-center justify-center gap-2 tracking-wide uppercase text-[10px] font-black">
-                  <Timer className="w-3.5 h-3.5 text-primary" />
-                  Resend code in <span className="text-primary font-bold">{resendTimer}s</span>
-                </p>
+              {isLoading ? (
+                <>
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                  <span>Please wait...</span>
+                </>
               ) : (
-                <button
-                  onClick={handleResend}
-                  className="text-xs text-primary font-black uppercase tracking-widest hover:underline underline-offset-4 flex items-center justify-center gap-2 mx-auto"
-                >
-                  <RefreshCw className="w-3.5 h-3.5" />
-                  Resend OTP Code
-                </button>
+                <>
+                  <span>Verify & Continue</span>
+                  <ArrowRight className="w-5 h-5 stroke-[2.8]" />
+                </>
               )}
-            </div>
-          </div>
+            </button>
+          </form>
 
-          <p className="mt-12 text-[10px] font-black text-gray-300 dark:text-gray-600 text-center uppercase tracking-[0.3em]">
-            Secure Verification &bull; CityFood Partner
-          </p>
+          <div className="mt-5 text-center text-[13px] font-medium text-[#64748b]">
+            {resendTimer > 0 ? (
+              <p className="flex items-center justify-center gap-1.5">
+                <Timer className="w-4 h-4 text-[#D3122A]" />
+                <span>
+                  Resend code in <span className="font-bold text-[#D3122A]">{resendTimer}s</span>
+                </span>
+              </p>
+            ) : (
+              <button
+                type="button"
+                onClick={handleResend}
+                disabled={isLoading}
+                className="inline-flex items-center gap-1.5 font-bold text-[#D3122A] hover:text-[#B00A25] hover:underline disabled:opacity-50"
+              >
+                <RefreshCw className="w-4 h-4" />
+                Resend OTP
+              </button>
+            )}
+          </div>
         </motion.div>
       </div>
-    </div>
+    </RestaurantAuthLayout>
   )
 }
