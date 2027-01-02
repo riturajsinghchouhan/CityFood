@@ -2,7 +2,7 @@
 // only copies {coords, zoneId, address} from the location context into the Redux store.
 // The native app has no Redux; every screen reads that state from useAppLocation(), so the
 // guard is a pass-through kept where UserLayout puts it (around all user routes).
-// The out-of-service UI lives with the screens: the bottom nav hides itself
+// The out-of-zone UI lives with the screens: the bottom nav hides itself
 // (BottomNavigation), and Home shows OutOfZoneScreen below.
 import { router } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";

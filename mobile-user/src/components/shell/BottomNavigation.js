@@ -22,7 +22,7 @@ const TABS = [
 export default function BottomNavigation({ state, emitter, navigateToTab }) {
   const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
-  const { zoneId, isOutOfService } = useAppLocation();
+  const { zoneId, isOutOfZone } = useAppLocation();
   const [limit, setLimit] = useState(250);
 
   useEffect(() => {
@@ -41,7 +41,8 @@ export default function BottomNavigation({ state, emitter, navigateToTab }) {
     };
   }, [zoneId]);
 
-  if (isOutOfService) return null;
+  // Out of radius keeps the nav; only the full-screen out-of-zone state hides it.
+  if (isOutOfZone) return null;
 
   const activeName = state.routes[state.index]?.name;
   const inactive = isDark ? tw.gray400 : tw.slate500;

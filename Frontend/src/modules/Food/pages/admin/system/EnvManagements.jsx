@@ -1,12 +1,17 @@
 import { useState, useEffect } from "react";
 import { adminAPI } from "@food/api";
 import { toast } from "sonner";
-import { Save, AlertCircle, RefreshCw } from "lucide-react";
+import { Save, AlertCircle, RefreshCw, Eye, EyeOff } from "lucide-react";
 
 export default function EnvManagements() {
   const [settings, setSettings] = useState({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [visibleKeys, setVisibleKeys] = useState({});
+
+  const toggleVisibility = (key) => {
+    setVisibleKeys((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
 
   const fetchSettings = async () => {
     try {
@@ -142,6 +147,8 @@ export default function EnvManagements() {
             <div className="p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {keys.map((key) => {
                 const setting = settings[key] || { value: "", isOverridden: false };
+                const isSecret = key.includes("SECRET") || key.includes("PASS") || key.includes("KEY");
+                const isVisible = !!visibleKeys[key];
                 
                 return (
                   <div key={key} className="space-y-1.5">
@@ -158,17 +165,28 @@ export default function EnvManagements() {
                     
                     <div className="relative">
                       <input
-                        type={key.includes("SECRET") || key.includes("PASS") || key.includes("KEY") ? "password" : "text"}
+                        type={isSecret && !isVisible ? "password" : "text"}
                         value={setting.value || ""}
                         onChange={(e) => handleInputChange(key, e.target.value)}
                         placeholder="Fallback to .env"
-                        className={`w-full px-3 py-2 border rounded-lg outline-none transition-all text-sm
+                        className={`w-full pl-3 ${isSecret && setting.isOverridden ? "pr-16" : isSecret || setting.isOverridden ? "pr-9" : "pr-3"} py-2 border rounded-lg outline-none transition-all text-sm
                           ${setting.isOverridden 
                             ? "bg-orange-50/50 border-orange-200 focus:border-primary focus:ring-1 focus:ring-primary dark:bg-slate-900 dark:border-slate-600 dark:text-white" 
                             : "bg-gray-50 border-gray-200 focus:border-primary focus:ring-1 focus:ring-primary dark:bg-slate-900 dark:border-slate-700 dark:text-white"
                           }
                         `}
                       />
+                      {isSecret && (
+                        <button
+                          type="button"
+                          onClick={() => toggleVisibility(key)}
+                          className={`absolute ${setting.isOverridden ? "right-9" : "right-2"} top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors`}
+                          title={isVisible ? "Hide value" : "Show value"}
+                          aria-label={`${isVisible ? "Hide" : "Show"} ${key}`}
+                        >
+                          {isVisible ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                        </button>
+                      )}
                       {setting.isOverridden && (
                         <button
                           type="button"

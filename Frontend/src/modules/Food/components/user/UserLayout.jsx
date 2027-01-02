@@ -88,7 +88,7 @@ function LocationSelectorProvider({ children }) {
 
 function UserLayoutShell() {
   const location = useLocation()
-  const { isOutOfService } = useAppLocation()
+  const { isOutOfService, isOutOfZone } = useAppLocation()
 
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
@@ -103,7 +103,8 @@ function UserLayoutShell() {
     normalizedPath === "/profile" ||
     normalizedPath === "/user/profile"
 
-  const showBottomNav = !isOutOfService && (
+  // Out of radius keeps the nav; only the full-screen out-of-zone state hides it.
+  const showBottomNav = !isOutOfZone && (
     normalizedPath === "/" ||
     normalizedPath === "/user" ||
     normalizedPath === "/dining" ||
@@ -120,7 +121,7 @@ function UserLayoutShell() {
 
   // Inner pages get the same desktop header in normal flow (md+ only); auth screens stay bare.
   const isAuthPage = /^\/(user\/)?auth(\/|$)/.test(normalizedPath)
-  const showStaticDesktopNav = !showBottomNav && !isAuthPage && !isOutOfService
+  const showStaticDesktopNav = !showBottomNav && !isAuthPage && !isOutOfZone
 
   // Desktop footer on browse pages, not on task flows (cart, tracking, forms).
   const showDesktopFooter = !isOutOfService && (
