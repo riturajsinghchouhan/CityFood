@@ -4,39 +4,10 @@ import { MapPin, ArrowLeft } from "lucide-react"
 import { adminAPI } from "@food/api"
 import { getGoogleMapsApiKey } from "@food/utils/googleMapsApiKey"
 import { Loader } from "@googlemaps/js-api-loader"
+import { formatZoneRadius, getActiveZoneCircles, toRadiusMeters } from "@food/utils/zoneRadius"
 const debugLog = (...args) => {}
 const debugWarn = (...args) => {}
 const debugError = (...args) => {}
-
-const getZoneCenter = (zone) => {
-  const lat = Number(zone?.centerPoint?.latitude)
-  const lng = Number(zone?.centerPoint?.longitude)
-  if (Number.isFinite(lat) && Number.isFinite(lng)) {
-    return { lat, lng }
-  }
-
-  const coordinates = Array.isArray(zone?.coordinates) ? zone.coordinates : []
-  const normalized = coordinates
-    .map((coord) => ({
-      lat: Number(coord?.latitude ?? coord?.lat),
-      lng: Number(coord?.longitude ?? coord?.lng),
-    }))
-    .filter((point) => Number.isFinite(point.lat) && Number.isFinite(point.lng))
-
-  if (!normalized.length) return null
-
-  return {
-    lat: normalized.reduce((sum, point) => sum + point.lat, 0) / normalized.length,
-    lng: normalized.reduce((sum, point) => sum + point.lng, 0) / normalized.length,
-  }
-}
-
-const getZoneRadiusMeters = (zone) => {
-  if (!zone?.isRadiusEnabled) return 0
-  const radius = Number(zone?.serviceRadius)
-  if (!Number.isFinite(radius) || radius <= 0) return 0
-  return zone.unit === "miles" ? radius * 1609.34 : radius * 1000
-}
 
 export default function ViewZone() {
   const navigate = useNavigate()
@@ -44,7 +15,7 @@ export default function ViewZone() {
   const mapRef = useRef(null)
   const mapInstanceRef = useRef(null)
   const polygonRef = useRef(null)
-  const radiusCircleRef = useRef(null)
+  const radiusCirclesRef = useRef([])
   const pointMarkersRef = useRef([])
 
   const [googleMapsApiKey, setGoogleMapsApiKey] = useState("")
@@ -55,8 +26,8 @@ export default function ViewZone() {
   const zoneId = useMemo(() => zone?._id || null, [zone?._id])
   const coordinatesLength = useMemo(() => zone?.coordinates?.length || 0, [zone?.coordinates?.length])
   const radiusSignature = useMemo(
-    () => `${zone?.centerPoint?.latitude || ""}:${zone?.centerPoint?.longitude || ""}:${zone?.serviceRadius || ""}:${zone?.isRadiusEnabled || false}:${zone?.unit || ""}`,
-    [zone?.centerPoint?.latitude, zone?.centerPoint?.longitude, zone?.serviceRadius, zone?.isRadiusEnabled, zone?.unit],
+    () => JSON.stringify(getActiveZoneCircles(zone)) + (zone?.unit || ""),
+    [zone],
   )
 
   useEffect(() => {
@@ -190,10 +161,8 @@ export default function ViewZone() {
       polygonRef.current.setMap(null)
       polygonRef.current = null
     }
-    if (radiusCircleRef.current) {
-      radiusCircleRef.current.setMap(null)
-      radiusCircleRef.current = null
-    }
+    radiusCirclesRef.current.forEach((circle) => circle.setMap(null))
+    radiusCirclesRef.current = []
     pointMarkersRef.current.forEach((marker) => marker?.setMap(null))
     pointMarkersRef.current = []
   }
@@ -233,13 +202,11 @@ export default function ViewZone() {
       const bounds = new google.maps.LatLngBounds()
       path.forEach((latLng) => bounds.extend(latLng))
 
-      const center = getZoneCenter(zoneDoc)
-      const radiusMeters = getZoneRadiusMeters(zoneDoc)
-      if (center && radiusMeters > 0) {
+      radiusCirclesRef.current = getActiveZoneCircles(zoneDoc).map((item) => {
         const circle = new google.maps.Circle({
           map,
-          center,
-          radius: radiusMeters,
+          center: { lat: item.latitude, lng: item.longitude },
+          radius: toRadiusMeters(item.radius, zoneDoc.unit),
           strokeColor: "#16a34a",
           strokeOpacity: 0.9,
           strokeWeight: 2,
@@ -248,12 +215,10 @@ export default function ViewZone() {
           clickable: false,
           zIndex: 0,
         })
-        radiusCircleRef.current = circle
         const circleBounds = circle.getBounds()
-        if (circleBounds) {
-          bounds.union(circleBounds)
-        }
-      }
+        if (circleBounds) bounds.union(circleBounds)
+        return circle
+      })
 
       map.fitBounds(bounds)
 
@@ -320,10 +285,8 @@ export default function ViewZone() {
     )
   }
 
-  const center = getZoneCenter(zone)
-  const radiusLabel = zone.isRadiusEnabled && zone.serviceRadius
-    ? `${zone.serviceRadius} ${zone.unit === "miles" ? "mi" : "km"}`
-    : "Disabled"
+  const circles = getActiveZoneCircles(zone)
+  const radiusLabel = formatZoneRadius(zone)
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -372,11 +335,14 @@ export default function ViewZone() {
                   <p className="text-sm text-slate-900">{radiusLabel}</p>
                 </div>
 
-                {center && (
+                {circles.length > 0 && (
                   <div>
-                    <label className="block text-sm font-semibold text-slate-700 mb-1">Center Point</label>
-                    <p className="text-sm text-slate-900">Lat: {center.lat.toFixed(6)}</p>
-                    <p className="text-sm text-slate-900">Lng: {center.lng.toFixed(6)}</p>
+                    <label className="block text-sm font-semibold text-slate-700 mb-1">Radius Centers</label>
+                    {circles.map((circle, index) => (
+                      <p key={index} className="text-sm text-slate-900">
+                        {index + 1}. {circle.latitude.toFixed(6)}, {circle.longitude.toFixed(6)}
+                      </p>
+                    ))}
                   </div>
                 )}
 

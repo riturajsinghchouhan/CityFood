@@ -2,6 +2,7 @@ import { useState, useEffect } from "react"
 import { useNavigate } from "react-router-dom"
 import { MapPin, Plus, Search, Edit, Trash2, Eye, Map, Bike } from "lucide-react"
 import { adminAPI } from "@food/api"
+import { formatZoneRadius } from "@food/utils/zoneRadius"
 import { smartFilter } from "@/shared/utils/fuzzySearch";
 const debugLog = (...args) => {}
 const debugWarn = (...args) => {}
@@ -182,9 +183,7 @@ export default function ZoneSetup() {
                   <div className="flex items-center justify-between">
                     <span className="text-slate-600">Radius:</span>
                     <span className="font-medium text-slate-900">
-                      {zone.isRadiusEnabled && zone.serviceRadius
-                        ? `${zone.serviceRadius} ${zone.unit === "miles" ? "mi" : "km"}`
-                        : "Disabled"}
+                      {formatZoneRadius(zone)}
                     </span>
                   </div>
                 </div>

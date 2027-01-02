@@ -21,14 +21,13 @@ import {
 } from "@food/components/ui/dialog"
 import { toast } from "sonner"
 import { restaurantAPI } from "@food/api"
-import { useCompanyName } from "@food/hooks/useCompanyName"
 import RestaurantAuthLayout from "@food/components/restaurant/RestaurantAuthLayout"
 
 const DEFAULT_COUNTRY_CODE = "+91"
 const DEMO_PHONE = "9876543210"
 
 export default function RestaurantLogin() {
-  const companyName = useCompanyName() || "CityFood"
+  const companyName = "CITYFOOD"
   const navigate = useNavigate()
   const phoneInputRef = useRef(null)
 

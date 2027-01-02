@@ -1,4 +1,5 @@
 import { FoodZone } from '../../admin/models/zone.model.js';
+import { isPointWithinZoneRadius } from '../../admin/services/zoneRadius.util.js';
 
 const toFinite = (v) => {
     const n = typeof v === 'number' ? v : parseFloat(String(v));
@@ -20,35 +21,6 @@ const isPointInPolygon = (lat, lng, polygon) => {
         if (intersect) inside = !inside;
     }
     return inside;
-};
-
-const toRadians = (value) => (value * Math.PI) / 180;
-
-const getDistanceKm = (lat1, lng1, lat2, lng2) => {
-    const earthRadiusKm = 6371;
-    const deltaLat = toRadians(lat2 - lat1);
-    const deltaLng = toRadians(lng2 - lng1);
-    const a =
-        Math.sin(deltaLat / 2) * Math.sin(deltaLat / 2) +
-        Math.cos(toRadians(lat1)) * Math.cos(toRadians(lat2)) *
-        Math.sin(deltaLng / 2) * Math.sin(deltaLng / 2);
-    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-    return earthRadiusKm * c;
-};
-
-const getZoneRadiusKm = (zone) => {
-    if (!zone?.isRadiusEnabled) return null;
-    const radius = toFinite(zone?.serviceRadius);
-    if (radius === null || radius < 0) return null;
-    return zone.unit === 'miles' ? radius * 1.60934 : radius;
-};
-
-const isPointWithinZoneRadius = (lat, lng, zone) => {
-    const centerLat = toFinite(zone?.centerPoint?.latitude);
-    const centerLng = toFinite(zone?.centerPoint?.longitude);
-    const radiusKm = getZoneRadiusKm(zone);
-    if (centerLat === null || centerLng === null || radiusKm === null) return false;
-    return getDistanceKm(lat, lng, centerLat, centerLng) <= radiusKm;
 };
 
 const doesZoneServePoint = (lat, lng, zone) => {
@@ -115,7 +87,7 @@ export const detectZonePublicController = async (req, res, next) => {
 export const listZonesPublicController = async (_req, res, next) => {
     try {
         const zones = await FoodZone.find({ isActive: true })
-            .select('name zoneName serviceLocation country unit isActive coordinates centerPoint serviceRadius isRadiusEnabled createdAt')
+            .select('name zoneName serviceLocation country unit isActive coordinates centerPoint radiusZones serviceRadius isRadiusEnabled createdAt')
             .sort({ createdAt: 1 })
             .lean();
 
@@ -133,7 +105,7 @@ export const listZonesPublicController = async (_req, res, next) => {
 export const listZonesNearbyPublicController = async (req, res, next) => {
     try {
         const zones = await FoodZone.find({ isActive: true })
-            .select('name zoneName serviceLocation country unit isActive coordinates centerPoint serviceRadius isRadiusEnabled createdAt')
+            .select('name zoneName serviceLocation country unit isActive coordinates centerPoint radiusZones serviceRadius isRadiusEnabled createdAt')
             .sort({ createdAt: 1 })
             .lean();
 

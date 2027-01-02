@@ -4,39 +4,10 @@ import { MapPin, ArrowLeft, Search } from "lucide-react"
 import { adminAPI } from "@food/api"
 import { getGoogleMapsApiKey } from "@food/utils/googleMapsApiKey"
 import { Loader } from "@googlemaps/js-api-loader"
+import { formatZoneRadius, getActiveZoneCircles, toRadiusMeters } from "@food/utils/zoneRadius"
 const debugLog = (...args) => {}
 const debugWarn = (...args) => {}
 const debugError = (...args) => {}
-
-const getZoneRadiusMeters = (zone) => {
-  if (!zone?.isRadiusEnabled) return 0
-  const radius = Number(zone?.serviceRadius)
-  if (!Number.isFinite(radius) || radius <= 0) return 0
-  return zone.unit === "miles" ? radius * 1609.34 : radius * 1000
-}
-
-const getZoneCenter = (zone) => {
-  const lat = Number(zone?.centerPoint?.latitude)
-  const lng = Number(zone?.centerPoint?.longitude)
-  if (Number.isFinite(lat) && Number.isFinite(lng)) {
-    return { lat, lng }
-  }
-
-  const coordinates = Array.isArray(zone?.coordinates) ? zone.coordinates : []
-  const normalized = coordinates
-    .map((coord) => ({
-      lat: Number(coord?.latitude ?? coord?.lat),
-      lng: Number(coord?.longitude ?? coord?.lng),
-    }))
-    .filter((point) => Number.isFinite(point.lat) && Number.isFinite(point.lng))
-
-  if (!normalized.length) return null
-
-  return {
-    lat: normalized.reduce((sum, point) => sum + point.lat, 0) / normalized.length,
-    lng: normalized.reduce((sum, point) => sum + point.lng, 0) / normalized.length,
-  }
-}
 
 export default function AllZonesMap() {
   const navigate = useNavigate()
@@ -233,13 +204,11 @@ export default function AllZonesMap() {
       polygon.setMap(map)
       zonesPolygonsRef.current.push(polygon)
 
-      const center = getZoneCenter(zone)
-      const radiusMeters = getZoneRadiusMeters(zone)
-      if (center && radiusMeters > 0) {
+      getActiveZoneCircles(zone).forEach((item) => {
         const circle = new google.maps.Circle({
           map,
-          center,
-          radius: radiusMeters,
+          center: { lat: item.latitude, lng: item.longitude },
+          radius: toRadiusMeters(item.radius, zone.unit),
           strokeColor: color,
           strokeOpacity: 0.9,
           strokeWeight: 2,
@@ -254,11 +223,9 @@ export default function AllZonesMap() {
         if (circleBounds) {
           bounds.union(circleBounds)
         }
-      }
+      })
 
-      const radiusText = zone.isRadiusEnabled && zone.serviceRadius
-        ? `${zone.serviceRadius} ${zone.unit === "miles" ? "mi" : "km"}`
-        : "Disabled"
+      const radiusText = formatZoneRadius(zone)
 
       const infoWindow = new google.maps.InfoWindow({
         content: `

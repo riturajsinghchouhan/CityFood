@@ -2,7 +2,6 @@ import { Link } from "react-router-dom"
 import { motion } from "framer-motion"
 import { Headphones, ShieldCheck, Heart, ChefHat } from "lucide-react"
 import { useAppLogo } from "@food/hooks/useAppLogo"
-import { useCompanyName } from "@food/hooks/useCompanyName"
 import logoNew from "@/assets/logo.png"
 
 // Botanical Leaf Component (Matching realistic green basil leaves in reference image)
@@ -43,7 +42,7 @@ const BotanicalLeaf = ({ className = "w-8 h-8", rotate = 0, opacity = 0.9 }) => 
 // Shared shell for the restaurant login and OTP pages
 export default function RestaurantAuthLayout({ children }) {
   const logoUrl = useAppLogo("restaurant_app") || "/logo.png" || logoNew
-  const companyName = useCompanyName() || "CityFood"
+  const companyName = "CITYFOOD"
 
   return (
     <div className="min-h-screen bg-[#FFF9F4] text-[#1e293b] flex justify-center items-center lg:items-stretch relative overflow-x-hidden font-['Poppins'] select-none">

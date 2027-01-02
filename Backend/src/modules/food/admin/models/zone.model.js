@@ -16,6 +16,16 @@ const centerPointSchema = new mongoose.Schema(
     { _id: false }
 );
 
+const radiusZoneSchema = new mongoose.Schema(
+    {
+        latitude: { type: Number, required: true },
+        longitude: { type: Number, required: true },
+        /** In the zone's `unit` */
+        radius: { type: Number, required: true, min: 0 }
+    },
+    { _id: false }
+);
+
 const zoneSchema = new mongoose.Schema(
     {
         name: {
@@ -58,6 +68,11 @@ const zoneSchema = new mongoose.Schema(
         centerPoint: {
             type: centerPointSchema,
             default: null
+        },
+        /** Service circles. centerPoint/serviceRadius mirror the first one for older readers. */
+        radiusZones: {
+            type: [radiusZoneSchema],
+            default: []
         },
         serviceRadius: {
             type: Number,

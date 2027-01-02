@@ -9,6 +9,7 @@ import { buildRawDownloadUrlFromFileUrl, normalizeStoredUploadPath } from '../..
 import { FoodDeliveryPartner } from '../../delivery/models/deliveryPartner.model.js';
 import { DeliverySupportTicket } from '../../delivery/models/supportTicket.model.js';
 import { FoodZone } from '../models/zone.model.js';
+import { normalizeRadiusZones, findOverlappingRadiusZones, getZoneCircles } from './zoneRadius.util.js';
 import { FoodCategory } from '../models/category.model.js';
 import { FoodItem } from '../models/food.model.js';
 import { FoodOffer } from '../models/offer.model.js';
@@ -5118,6 +5119,25 @@ const normalizeZoneRadius = (value) => {
     return radius >= 0 ? Number(radius.toFixed(2)) : null;
 };
 
+/** Sets zone.radiusZones and the legacy single-radius fields that mirror the first circle. */
+const applyRadiusZones = (zone, value) => {
+    const { circles, error } = normalizeRadiusZones(value);
+    if (error) return error;
+    if (zone.isRadiusEnabled && circles.length === 0) return 'Add at least one radius or disable radius control';
+    zone.radiusZones = circles;
+    zone.serviceRadius = circles[0]?.radius ?? null;
+    zone.centerPoint = circles[0]
+        ? { latitude: circles[0].latitude, longitude: circles[0].longitude }
+        : deriveZoneCenterPoint(zone.coordinates);
+    return null;
+};
+
+const getRadiusOverlapError = (zone) => {
+    if (!zone.isRadiusEnabled) return null;
+    const pair = findOverlappingRadiusZones(getZoneCircles(zone), zone.unit);
+    return pair ? `Radius ${pair[0] + 1} and Radius ${pair[1] + 1} overlap. Move or shrink one of them.` : null;
+};
+
 async function findGetZones(query) {
     const limit = Math.min(Math.max(parseInt(query.limit, 10) || 100, 1), 1000);
     const page = Math.max(parseInt(query.page, 10) || 1, 1);
@@ -5172,6 +5192,10 @@ export async function createZone(body) {
         isRadiusEnabled,
         isActive: body.isActive !== false
     });
+    if (body.radiusZones !== undefined) {
+        const error = applyRadiusZones(zone, body.radiusZones) || getRadiusOverlapError(zone);
+        if (error) return { error };
+    }
     await zone.save();
     return { zone: zone.toObject() };
 }
@@ -5197,6 +5221,17 @@ export async function updateZone(id, body) {
     }
     if (body.centerPoint !== undefined || (Array.isArray(body.coordinates) && body.coordinates.length >= 3)) {
         zone.centerPoint = normalizeZoneCenterPoint(body.centerPoint, zone.coordinates);
+    }
+    if (body.radiusZones !== undefined) {
+        const error = applyRadiusZones(zone, body.radiusZones);
+        if (error) return { error };
+    } else if (body.centerPoint !== undefined || body.serviceRadius !== undefined) {
+        // Single-radius payload from an older client replaces any saved circles.
+        zone.radiusZones = [];
+    }
+    if (body.radiusZones !== undefined || body.unit !== undefined || body.isRadiusEnabled !== undefined) {
+        const error = getRadiusOverlapError(zone);
+        if (error) return { error };
     }
     if (zone.name) zone.serviceLocation = zone.serviceLocation || zone.name;
 
